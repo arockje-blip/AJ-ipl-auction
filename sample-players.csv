@@ -1,4 +1,0 @@
-name,nationality,overseas,capped,role,base,set,prevTeam
-SAMPLE Player One,India,false,false,Batter,30,,
-SAMPLE Player Two,Australia,true,true,All-rounder,200,,
-SAMPLE Player Three,India,false,true,Bowler,100,Capped Bowlers,
