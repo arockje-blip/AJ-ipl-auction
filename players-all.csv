@@ -1,0 +1,501 @@
+index,setIndex,name,nationality,overseas,capped,role,base,set,prevTeam,lastPrice,lastStatus
+1,1,Abhishek Sharma,India,false,true,All-rounder,200,Marquee,srh,1400,retained
+2,2,Arshdeep Singh,India,false,true,Fast Bowler,200,Marquee,pbks,1800,retained
+3,3,Axar Patel,India,false,true,All-rounder,200,Marquee,dc,1650,retained
+4,4,Cameron Green,Overseas,true,true,Batter,200,Marquee,kkr,2520,sold
+5,5,Hardik Pandya,India,false,true,All-rounder,200,Marquee,mi,1635,retained
+6,6,Heinrich Klaasen,Overseas,true,true,Wicketkeeper,200,Marquee,srh,2300,retained
+7,7,Jasprit Bumrah,India,false,true,Fast Bowler,200,Marquee,mi,1800,retained
+8,8,Jos Buttler,Overseas,true,true,Wicketkeeper,200,Marquee,gt,1575,retained
+9,9,Kartik Sharma,India,false,false,Batter,30,Marquee,csk,1420,sold
+10,10,KL Rahul,India,false,true,Wicketkeeper,200,Marquee,dc,1400,retained
+11,11,Matheesha Pathirana,Overseas,true,true,Fast Bowler,200,Marquee,kkr,1800,sold
+12,12,Nicholas Pooran,Overseas,true,true,Wicketkeeper,200,Marquee,lsg,2100,retained
+13,13,Pat Cummins,Overseas,true,true,All-rounder,200,Marquee,srh,1800,retained
+14,14,Prashant Veer,India,false,false,All-rounder,30,Marquee,csk,1420,sold
+15,15,Rashid Khan,Overseas,true,true,Spinner,200,Marquee,gt,1800,retained
+16,16,Rishabh Pant,India,false,true,Wicketkeeper,200,Marquee,dc,2700,retained
+17,17,Rohit Sharma,India,false,true,Batter,200,Marquee,mi,1630,retained
+18,18,Ruturaj Gaikwad,India,false,true,Batter,200,Marquee,csk,1800,retained
+19,19,Sanju Samson,India,false,true,Wicketkeeper,200,Marquee,csk,1800,retained
+20,20,Shreyas Iyer,India,false,true,Batter,200,Marquee,pbks,2675,retained
+21,21,Shubman Gill,India,false,true,Batter,200,Marquee,gt,1650,retained
+22,22,Suryakumar Yadav,India,false,true,Batter,200,Marquee,mi,1635,retained
+23,23,Virat Kohli,India,false,true,Batter,200,Marquee,rcb,2100,retained
+24,24,Yashasvi Jaiswal,India,false,true,All-rounder,200,Marquee,rr,1800,retained
+25,25,Yuzvendra Chahal,India,false,true,Spinner,200,Marquee,pbks,1800,retained
+26,1,Abhimanyu Easwaran,India,false,true,Batter,75,Capped Batters,,,added
+27,2,Aiden Markram,Overseas,true,true,Batter,100,Capped Batters,lsg,200,retained
+28,3,Ajinkya Rahane,India,false,true,Batter,100,Capped Batters,kkr,150,retained
+29,4,Avishka Fernando,Overseas,true,true,Batter,75,Capped Batters,,,added
+30,5,Ben Duckett,Overseas,true,true,Batter,200,Capped Batters,dc,200,sold
+31,6,Bevon Jacobs,Overseas,true,true,Batter,75,Capped Batters,,,added
+32,7,Bhanuka Rajapaksa,Overseas,true,true,Batter,75,Capped Batters,,,added
+33,8,Brandon King,Overseas,true,true,Batter,75,Capped Batters,,,added
+34,9,Connor Esterhuizen,Overseas,true,true,Batter,75,Capped Batters,,,unsold
+35,10,Daniel Lategan,Overseas,true,true,Batter,75,Capped Batters,,,unsold
+36,11,David Miller,Overseas,true,true,Batter,200,Capped Batters,dc,200,sold
+37,12,David Warner,Overseas,true,true,Batter,200,Capped Batters,,,added
+38,13,Devdutt Padikkal,India,false,true,Batter,100,Capped Batters,rcb,200,retained
+39,14,Dewald Brevis,Overseas,true,true,Batter,100,Capped Batters,csk,220,retained
+40,15,Evin Lewis,Overseas,true,true,Batter,200,Capped Batters,,,added
+41,16,Finn Allen,Overseas,true,true,Batter,200,Capped Batters,kkr,200,sold
+42,17,Glenn Phillips,Overseas,true,true,Batter,100,Capped Batters,gt,200,retained
+43,18,Harry Tector,Overseas,true,true,Batter,75,Capped Batters,,,added
+44,19,Ibrahim Zadran,Overseas,true,true,Batter,75,Capped Batters,,,added
+45,20,Jake Fraser-McGurk,Overseas,true,true,Batter,200,Capped Batters,,,unsold
+46,21,Jason Roy,Overseas,true,true,Batter,100,Capped Batters,,,added
+47,22,Joe Root,Overseas,true,true,Batter,200,Capped Batters,,,added
+48,23,Karun Nair,India,false,true,Batter,75,Capped Batters,dc,50,retained
+49,24,Kushal Bhurtel,Overseas,true,true,Batter,75,Capped Batters,,,added
+50,25,Lorcan Tucker,Overseas,true,true,Batter,75,Capped Batters,,,added
+51,26,Mark Chapman,Overseas,true,true,Batter,150,Capped Batters,,,added
+52,27,Matthew Breetzke,Overseas,true,true,Batter,75,Capped Batters,lsg,75,retained
+53,28,Mayank Agarwal,India,false,true,Batter,100,Capped Batters,,,added
+54,29,Najibullah Zadran,Overseas,true,true,Batter,75,Capped Batters,,,added
+55,30,Pathum Nissanka,Overseas,true,true,Batter,75,Capped Batters,dc,400,sold
+56,31,Paul Stirling,Overseas,true,true,Batter,75,Capped Batters,,,added
+57,32,Prithvi Shaw,India,false,true,Batter,75,Capped Batters,dc,75,sold
+58,33,Rahul Tripathi,India,false,true,Batter,75,Capped Batters,kkr,75,sold
+59,34,Rajat Patidar,India,false,true,Batter,200,Capped Batters,rcb,1100,retained
+60,35,Rassie van der Dussen,Overseas,true,true,Batter,200,Capped Batters,,,added
+61,36,Reeza Hendricks,Overseas,true,true,Batter,100,Capped Batters,,,added
+62,37,Rilee Rossouw,Overseas,true,true,Batter,200,Capped Batters,,,added
+63,38,Rinku Singh,India,false,true,Batter,200,Capped Batters,kkr,1300,retained
+64,39,Rohit Paudel,Overseas,true,true,Batter,75,Capped Batters,,,added
+65,40,Rovman Powell,Overseas,true,true,Batter,100,Capped Batters,kkr,150,retained
+66,41,Sai Sudharsan,India,false,true,Batter,200,Capped Batters,gt,850,retained
+67,42,Sediqullah Atal,Overseas,true,true,Batter,75,Capped Batters,,,unsold
+68,43,Sherfane Rutherford,Overseas,true,true,Batter,100,Capped Batters,mi,260,retained
+69,44,Shimron Hetmyer,Overseas,true,true,Batter,200,Capped Batters,rr,1100,retained
+70,45,Tanzid Hasan,Overseas,true,true,Batter,75,Capped Batters,,,added
+71,46,Tony de Zorzi,Overseas,true,true,Batter,75,Capped Batters,,,added
+72,47,Towhid Hridoy,Overseas,true,true,Batter,75,Capped Batters,,,added
+73,48,Travis Head,Overseas,true,true,Batter,200,Capped Batters,srh,1400,retained
+74,49,Tristan Stubbs,Overseas,true,true,Batter,200,Capped Batters,dc,1000,retained
+75,50,Vaibhav Sooryavanshi,India,false,true,Batter,75,Capped Batters,rr,110,retained
+76,1,Aaron Hardie,Overseas,true,true,All-rounder,150,Capped All-rounders,,,added
+77,2,Andile Phehlukwayo,Overseas,true,true,All-rounder,75,Capped All-rounders,,,added
+78,3,Angelo Mathews,Overseas,true,true,All-rounder,100,Capped All-rounders,,,added
+79,4,Anshul Kamboj,India,false,true,All-rounder,150,Capped All-rounders,csk,340,retained
+80,5,Auqib Nabi,India,false,true,All-rounder,75,Capped All-rounders,dc,840,sold
+81,6,Ayush Badoni,India,false,true,All-rounder,150,Capped All-rounders,lsg,400,retained
+82,7,Azmatullah Omarzai,Overseas,true,true,All-rounder,100,Capped All-rounders,pbks,240,retained
+83,8,Bas de Leede,Overseas,true,true,All-rounder,75,Capped All-rounders,,,added
+84,9,Brandon McMullen,Overseas,true,true,All-rounder,75,Capped All-rounders,,,added
+85,10,Brydon Carse,Overseas,true,true,All-rounder,75,Capped All-rounders,srh,100,retained
+86,11,Chamika Karunaratne,Overseas,true,true,All-rounder,100,Capped All-rounders,,,added
+87,12,Charith Asalanka,Overseas,true,true,All-rounder,75,Capped All-rounders,,,added
+88,13,Cooper Connolly,Overseas,true,true,All-rounder,200,Capped All-rounders,pbks,300,sold
+89,14,Corbin Bosch,Overseas,true,true,All-rounder,75,Capped All-rounders,mi,75,retained
+90,15,Curtis Campher,Overseas,true,true,All-rounder,75,Capped All-rounders,,,added
+91,16,Dan Lawrence,Overseas,true,true,All-rounder,200,Capped All-rounders,,,unsold
+92,17,Daniel Sams,Overseas,true,true,All-rounder,150,Capped All-rounders,,,added
+93,18,Daryl Mitchell,Overseas,true,true,All-rounder,200,Capped All-rounders,,,unsold
+94,19,Dasun Shanaka,Overseas,true,true,All-rounder,75,Capped All-rounders,,,unsold
+95,20,Deepak Hooda,India,false,true,All-rounder,75,Capped All-rounders,,,unsold
+96,21,Dhananjaya de Silva,Overseas,true,true,All-rounder,100,Capped All-rounders,,,added
+97,22,Dipendra Singh Airee,Overseas,true,true,All-rounder,75,Capped All-rounders,,,added
+98,23,Dunith Wellalage,Overseas,true,true,All-rounder,75,Capped All-rounders,,,added
+99,24,Fabian Allen,Overseas,true,true,All-rounder,100,Capped All-rounders,,,added
+100,25,George Linde,Overseas,true,true,All-rounder,75,Capped All-rounders,,,added
+101,26,Gus Atkinson,Overseas,true,true,All-rounder,200,Capped All-rounders,,,unsold
+102,27,Harpreet Brar,India,false,true,All-rounder,100,Capped All-rounders,pbks,150,retained
+103,28,Harsh Dubey,India,false,true,All-rounder,75,Capped All-rounders,srh,30,retained
+104,29,Harshal Patel,India,false,true,All-rounder,200,Capped All-rounders,srh,800,retained
+105,30,Jack Edwards,Overseas,true,true,All-rounder,75,Capped All-rounders,csk,300,sold
+106,31,Jacob Bethell,Overseas,true,true,All-rounder,100,Capped All-rounders,rcb,260,retained
+107,32,Jamie Overton,Overseas,true,true,All-rounder,100,Capped All-rounders,csk,150,retained
+108,33,Jason Holder,Overseas,true,true,All-rounder,200,Capped All-rounders,gt,700,sold
+109,34,Jimmy Neesham,Overseas,true,true,All-rounder,150,Capped All-rounders,,,added
+110,35,Kamindu Mendis,Overseas,true,true,All-rounder,75,Capped All-rounders,srh,75,retained
+111,36,Karim Janat,Overseas,true,true,All-rounder,75,Capped All-rounders,,,added
+112,37,Keemo Paul,Overseas,true,true,All-rounder,150,Capped All-rounders,,,added
+113,38,Kyle Mayers,Overseas,true,true,All-rounder,150,Capped All-rounders,,,added
+114,39,Liam Dawson,Overseas,true,true,All-rounder,100,Capped All-rounders,,,added
+115,40,Liam Livingstone,Overseas,true,true,All-rounder,200,Capped All-rounders,csk,1300,sold
+116,41,Marco Jansen,Overseas,true,true,All-rounder,200,Capped All-rounders,pbks,700,retained
+117,42,Marcus Stoinis,Overseas,true,true,All-rounder,200,Capped All-rounders,pbks,1100,retained
+118,43,Matthew Forde,Overseas,true,true,All-rounder,150,Capped All-rounders,,,added
+119,44,Matthew Short,Overseas,true,true,All-rounder,150,Capped All-rounders,csk,150,sold
+120,45,Mehidy Hasan Miraz,Overseas,true,true,All-rounder,100,Capped All-rounders,,,added
+121,46,Michael Bracewell,Overseas,true,true,All-rounder,200,Capped All-rounders,,,unsold
+122,47,Mitchell Marsh,Overseas,true,true,All-rounder,150,Capped All-rounders,lsg,340,retained
+123,48,Mitchell Owen,Overseas,true,true,All-rounder,150,Capped All-rounders,pbks,300,retained
+124,49,Mitchell Santner,Overseas,true,true,All-rounder,100,Capped All-rounders,mi,200,retained
+125,50,Mohammad Nabi,Overseas,true,true,All-rounder,150,Capped All-rounders,,,added
+126,51,Mohammad Saifuddin,Overseas,true,true,All-rounder,75,Capped All-rounders,,,added
+127,52,Naman Dhir,India,false,true,All-rounder,150,Capped All-rounders,mi,525,retained
+128,53,Nangeyalia Kharote,Overseas,true,true,All-rounder,75,Capped All-rounders,,,added
+129,54,Nathan Smith,Overseas,true,true,All-rounder,75,Capped All-rounders,,,unsold
+130,55,Nitish Kumar Reddy,India,false,true,All-rounder,150,Capped All-rounders,srh,600,retained
+131,56,Odean Smith,Overseas,true,true,All-rounder,75,Capped All-rounders,,,added
+132,57,Rachin Ravindra,Overseas,true,true,All-rounder,200,Capped All-rounders,kkr,200,sold
+133,58,Ramandeep Singh,India,false,true,All-rounder,150,Capped All-rounders,kkr,400,retained
+134,59,Ravindra Jadeja,India,false,true,All-rounder,200,Capped All-rounders,rr,1400,retained
+135,60,Riyan Parag,India,false,true,All-rounder,200,Capped All-rounders,rr,1400,retained
+136,61,Romario Shepherd,Overseas,true,true,All-rounder,100,Capped All-rounders,rcb,150,retained
+137,62,Roston Chase,Overseas,true,true,All-rounder,75,Capped All-rounders,,,added
+138,63,Ryan Burl,Overseas,true,true,All-rounder,75,Capped All-rounders,,,added
+139,64,Sai Kishore,India,false,true,All-rounder,100,Capped All-rounders,gt,200,retained
+140,65,Sam Curran,Overseas,true,true,All-rounder,100,Capped All-rounders,rr,240,retained
+141,66,Sarfaraz Khan,India,false,true,All-rounder,75,Capped All-rounders,csk,75,sold
+142,67,Sean Abbott,Overseas,true,true,All-rounder,200,Capped All-rounders,,,unsold
+143,68,Shahbaz Ahmed,India,false,true,All-rounder,100,Capped All-rounders,lsg,240,retained
+144,69,Shardul Thakur,India,false,true,All-rounder,100,Capped All-rounders,mi,200,retained
+145,70,Shivam Dube,India,false,true,All-rounder,200,Capped All-rounders,csk,1200,retained
+146,71,Sikandar Raza,Overseas,true,true,All-rounder,150,Capped All-rounders,,,added
+147,72,Suryansh Shedge,India,false,true,All-rounder,75,Capped All-rounders,pbks,30,retained
+148,73,Tilak Varma,India,false,true,All-rounder,200,Capped All-rounders,mi,800,retained
+149,74,Tim David,Overseas,true,true,All-rounder,150,Capped All-rounders,rcb,300,retained
+150,75,Tom Curran,Overseas,true,true,All-rounder,200,Capped All-rounders,,,added
+151,76,Venkatesh Iyer,India,false,true,All-rounder,200,Capped All-rounders,rcb,700,sold
+152,77,Vicky Ostwal,India,false,true,All-rounder,75,Capped All-rounders,rcb,30,sold
+153,78,Vipraj Nigam,India,false,true,All-rounder,75,Capped All-rounders,dc,50,retained
+154,79,Wanindu Hasaranga,Overseas,true,true,All-rounder,200,Capped All-rounders,lsg,200,sold
+155,80,Washington Sundar,India,false,true,All-rounder,150,Capped All-rounders,gt,320,retained
+156,81,Wiaan Mulder,Overseas,true,true,All-rounder,100,Capped All-rounders,,,unsold
+157,82,Will Jacks,Overseas,true,true,All-rounder,150,Capped All-rounders,mi,525,retained
+158,83,Will Sutherland,Overseas,true,true,All-rounder,100,Capped All-rounders,,,unsold
+159,84,Zak Foulkes,Overseas,true,true,All-rounder,75,Capped All-rounders,csk,75,sold
+160,1,Ben McDermott,Overseas,true,true,Wicketkeeper,75,Capped Wicketkeepers,,,added
+161,2,Devon Conway,Overseas,true,true,Wicketkeeper,200,Capped Wicketkeepers,,,unsold
+162,3,Dhruv Jurel,India,false,true,Wicketkeeper,200,Capped Wicketkeepers,rr,1400,retained
+163,4,Donovan Ferreira,Overseas,true,true,Wicketkeeper,75,Capped Wicketkeepers,rr,100,retained
+164,5,Ishan Kishan,India,false,true,Wicketkeeper,200,Capped Wicketkeepers,srh,1125,retained
+165,6,Jamie Smith,Overseas,true,true,Wicketkeeper,200,Capped Wicketkeepers,,,unsold
+166,7,Jitesh Sharma,India,false,true,Wicketkeeper,200,Capped Wicketkeepers,rcb,1100,retained
+167,8,Johnson Charles,Overseas,true,true,Wicketkeeper,75,Capped Wicketkeepers,,,added
+168,9,Jonny Bairstow,Overseas,true,true,Wicketkeeper,100,Capped Wicketkeepers,,,unsold
+169,10,Jordan Cox,Overseas,true,true,Wicketkeeper,75,Capped Wicketkeepers,rcb,75,sold
+170,11,Josh Inglis,Overseas,true,true,Wicketkeeper,200,Capped Wicketkeepers,lsg,860,sold
+171,12,Josh Philippe,Overseas,true,true,Wicketkeeper,75,Capped Wicketkeepers,,,added
+172,13,Kumar Kushagra,India,false,true,Wicketkeeper,75,Capped Wicketkeepers,gt,65,retained
+173,14,Kusal Mendis,Overseas,true,true,Wicketkeeper,75,Capped Wicketkeepers,,,added
+174,15,Lhuan-dre Pretorius,Overseas,true,true,Wicketkeeper,75,Capped Wicketkeepers,rr,30,retained
+175,16,Litton Das,Overseas,true,true,Wicketkeeper,75,Capped Wicketkeepers,,,added
+176,17,Phil Salt,Overseas,true,true,Wicketkeeper,200,Capped Wicketkeepers,rcb,1150,retained
+177,18,Prabhsimran Singh,India,false,true,Wicketkeeper,150,Capped Wicketkeepers,pbks,400,retained
+178,19,Quinton de Kock,Overseas,true,true,Wicketkeeper,100,Capped Wicketkeepers,mi,100,sold
+179,20,Rahmanullah Gurbaz,Overseas,true,true,Wicketkeeper,150,Capped Wicketkeepers,,,unsold
+180,21,Ryan Rickelton,Overseas,true,true,Wicketkeeper,75,Capped Wicketkeepers,mi,100,retained
+181,22,Sadeera Samarawickrama,Overseas,true,true,Wicketkeeper,75,Capped Wicketkeepers,,,added
+182,23,Sam Billings,Overseas,true,true,Wicketkeeper,150,Capped Wicketkeepers,,,added
+183,24,Shai Hope,Overseas,true,true,Wicketkeeper,150,Capped Wicketkeepers,,,added
+184,25,Srikar Bharat,India,false,true,Wicketkeeper,75,Capped Wicketkeepers,,,unsold
+185,26,Tim Seifert,Overseas,true,true,Wicketkeeper,150,Capped Wicketkeepers,kkr,150,sold
+186,27,Tom Banton,Overseas,true,true,Wicketkeeper,200,Capped Wicketkeepers,gt,200,sold
+187,1,Adam Milne,Overseas,true,true,Fast Bowler,200,Capped Fast Bowlers,rr,240,sold
+188,2,Akash Deep,India,false,true,Fast Bowler,100,Capped Fast Bowlers,kkr,100,sold
+189,3,Alzarri Joseph,Overseas,true,true,Fast Bowler,200,Capped Fast Bowlers,,,unsold
+190,4,Anrich Nortje,Overseas,true,true,Fast Bowler,200,Capped Fast Bowlers,lsg,200,sold
+191,5,Ashok Sharma,India,false,true,Fast Bowler,75,Capped Fast Bowlers,gt,90,sold
+192,6,Avesh Khan,India,false,true,Fast Bowler,200,Capped Fast Bowlers,lsg,975,retained
+193,7,Ben Dwarshuis,Overseas,true,true,Fast Bowler,100,Capped Fast Bowlers,pbks,440,sold
+194,8,Ben Sears,Overseas,true,true,Fast Bowler,100,Capped Fast Bowlers,,,added
+195,9,Bhuvneshwar Kumar,India,false,true,Fast Bowler,200,Capped Fast Bowlers,rcb,1075,retained
+196,10,Binura Fernando,Overseas,true,true,Fast Bowler,75,Capped Fast Bowlers,,,added
+197,11,Blessing Muzarabani,Overseas,true,true,Fast Bowler,75,Capped Fast Bowlers,,,added
+198,12,Chris Jordan,Overseas,true,true,Fast Bowler,200,Capped Fast Bowlers,,,added
+199,13,Deepak Chahar,India,false,true,Fast Bowler,200,Capped Fast Bowlers,mi,925,retained
+200,14,Dilshan Madushanka,Overseas,true,true,Fast Bowler,75,Capped Fast Bowlers,,,added
+201,15,Dushmantha Chameera,Overseas,true,true,Fast Bowler,75,Capped Fast Bowlers,dc,75,retained
+202,16,Eshan Malinga,Overseas,true,true,Fast Bowler,75,Capped Fast Bowlers,srh,120,retained
+203,17,Fareed Ahmad Malik,Overseas,true,true,Fast Bowler,75,Capped Fast Bowlers,,,added
+204,18,Fazalhaq Farooqi,Overseas,true,true,Fast Bowler,100,Capped Fast Bowlers,,,unsold
+205,19,Gerald Coetzee,Overseas,true,true,Fast Bowler,200,Capped Fast Bowlers,,,unsold
+206,20,Gurnoor Brar,India,false,true,Fast Bowler,75,Capped Fast Bowlers,gt,130,retained
+207,21,Harshit Rana,India,false,true,Fast Bowler,150,Capped Fast Bowlers,kkr,400,retained
+208,22,Jacob Duffy,Overseas,true,true,Fast Bowler,200,Capped Fast Bowlers,rcb,200,sold
+209,23,Jason Behrendorff,Overseas,true,true,Fast Bowler,150,Capped Fast Bowlers,,,added
+210,24,Jayden Seales,Overseas,true,true,Fast Bowler,75,Capped Fast Bowlers,,,added
+211,25,Jaydev Unadkat,India,false,true,Fast Bowler,75,Capped Fast Bowlers,srh,100,retained
+212,26,Jhye Richardson,Overseas,true,true,Fast Bowler,150,Capped Fast Bowlers,,,unsold
+213,27,Jofra Archer,Overseas,true,true,Fast Bowler,200,Capped Fast Bowlers,rr,1250,retained
+214,28,Josh Hazlewood,Overseas,true,true,Fast Bowler,200,Capped Fast Bowlers,rcb,1250,retained
+215,29,Josh Little,Overseas,true,true,Fast Bowler,75,Capped Fast Bowlers,,,added
+216,30,Kagiso Rabada,Overseas,true,true,Fast Bowler,200,Capped Fast Bowlers,gt,1075,retained
+217,31,Kartik Tyagi,India,false,true,Fast Bowler,75,Capped Fast Bowlers,kkr,30,sold
+218,32,Khaleel Ahmed,India,false,true,Fast Bowler,150,Capped Fast Bowlers,srh,480,retained
+219,33,Kuldeep Sen,India,false,true,Fast Bowler,75,Capped Fast Bowlers,rr,75,sold
+220,34,Kwena Maphaka,Overseas,true,true,Fast Bowler,100,Capped Fast Bowlers,rr,150,retained
+221,35,Kyle Jamieson,Overseas,true,true,Fast Bowler,200,Capped Fast Bowlers,dc,200,sold
+222,36,Lance Morris,Overseas,true,true,Fast Bowler,150,Capped Fast Bowlers,,,added
+223,37,Lizaad Williams,Overseas,true,true,Fast Bowler,75,Capped Fast Bowlers,,,added
+224,38,Lockie Ferguson,Overseas,true,true,Fast Bowler,100,Capped Fast Bowlers,pbks,200,retained
+225,39,Luke Wood,Overseas,true,true,Fast Bowler,75,Capped Fast Bowlers,gt,75,sold
+226,40,Lungi Ngidi,Overseas,true,true,Fast Bowler,200,Capped Fast Bowlers,dc,200,sold
+227,41,Mark Adair,Overseas,true,true,Fast Bowler,75,Capped Fast Bowlers,,,added
+228,42,Mark Wood,Overseas,true,true,Fast Bowler,200,Capped Fast Bowlers,,,added
+229,43,Matt Henry,Overseas,true,true,Fast Bowler,200,Capped Fast Bowlers,csk,200,sold
+230,44,Mayank Yadav,India,false,true,Fast Bowler,200,Capped Fast Bowlers,lsg,1100,retained
+231,45,Mitchell Starc,Overseas,true,true,Fast Bowler,200,Capped Fast Bowlers,dc,1175,retained
+232,46,Mohammed Shami,India,false,true,Fast Bowler,200,Capped Fast Bowlers,lsg,1000,retained
+233,47,Mohammed Siraj,India,false,true,Fast Bowler,200,Capped Fast Bowlers,gt,1225,retained
+234,48,Mukesh Kumar,India,false,true,Fast Bowler,200,Capped Fast Bowlers,dc,800,retained
+235,49,Mustafizur Rahman,Overseas,true,true,Fast Bowler,200,Capped Fast Bowlers,kkr,920,sold
+236,50,Nandre Burger,Overseas,true,true,Fast Bowler,150,Capped Fast Bowlers,rr,350,retained
+237,51,Nasum Ahmed,Overseas,true,true,Fast Bowler,75,Capped Fast Bowlers,,,added
+238,52,Nathan Coulter-Nile,Overseas,true,true,Fast Bowler,100,Capped Fast Bowlers,,,added
+239,53,Nathan Ellis,Overseas,true,true,Fast Bowler,100,Capped Fast Bowlers,srh,200,retained
+240,54,Navdeep Saini,India,false,true,Fast Bowler,75,Capped Fast Bowlers,,,added
+241,55,Naveen-ul-Haq,Overseas,true,true,Fast Bowler,200,Capped Fast Bowlers,,,added
+242,56,Nuwan Thushara,Overseas,true,true,Fast Bowler,100,Capped Fast Bowlers,rcb,160,retained
+243,57,Obed McCoy,Overseas,true,true,Fast Bowler,150,Capped Fast Bowlers,,,added
+244,58,Oshane Thomas,Overseas,true,true,Fast Bowler,75,Capped Fast Bowlers,,,added
+245,59,Prasidh Krishna,India,false,true,Fast Bowler,200,Capped Fast Bowlers,gt,950,retained
+246,60,Prince Yadav,India,false,true,Fast Bowler,75,Capped Fast Bowlers,lsg,30,retained
+247,61,Rasikh Salam,India,false,true,Fast Bowler,150,Capped Fast Bowlers,rcb,600,retained
+248,62,Reece Topley,Overseas,true,true,Fast Bowler,75,Capped Fast Bowlers,,,added
+249,63,Richard Gleeson,Overseas,true,true,Fast Bowler,75,Capped Fast Bowlers,,,unsold
+250,64,Richard Ngarava,Overseas,true,true,Fast Bowler,75,Capped Fast Bowlers,,,added
+251,65,Riley Meredith,Overseas,true,true,Fast Bowler,150,Capped Fast Bowlers,,,unsold
+252,66,Saurabh Netravalkar,Overseas,true,true,Fast Bowler,75,Capped Fast Bowlers,,,added
+253,67,Shamar Joseph,Overseas,true,true,Fast Bowler,75,Capped Fast Bowlers,,,added
+254,68,Shivam Mavi,India,false,true,Fast Bowler,75,Capped Fast Bowlers,srh,75,sold
+255,69,Shoriful Islam,Overseas,true,true,Fast Bowler,75,Capped Fast Bowlers,,,added
+256,70,Spencer Johnson,Overseas,true,true,Fast Bowler,150,Capped Fast Bowlers,,,unsold
+257,71,T Natarajan,India,false,true,Fast Bowler,200,Capped Fast Bowlers,srh,1075,retained
+258,72,Taskin Ahmed,Overseas,true,true,Fast Bowler,75,Capped Fast Bowlers,,,unsold
+259,73,Trent Boult,Overseas,true,true,Fast Bowler,200,Capped Fast Bowlers,mi,1250,retained
+260,74,Tushar Deshpande,India,false,true,Fast Bowler,150,Capped Fast Bowlers,rr,650,retained
+261,75,Tymal Mills,Overseas,true,true,Fast Bowler,200,Capped Fast Bowlers,,,added
+262,76,Umesh Yadav,India,false,true,Fast Bowler,200,Capped Fast Bowlers,,,added
+263,77,Umran Malik,India,false,true,Fast Bowler,75,Capped Fast Bowlers,kkr,75,retained
+264,78,Vijaykumar Vyshak,India,false,true,Fast Bowler,100,Capped Fast Bowlers,pbks,180,retained
+265,79,Will O'Rourke,Overseas,true,true,Fast Bowler,150,Capped Fast Bowlers,,,added
+266,80,Xavier Bartlett,Overseas,true,true,Fast Bowler,75,Capped Fast Bowlers,pbks,80,retained
+267,81,Yash Dayal,India,false,true,Fast Bowler,150,Capped Fast Bowlers,rcb,500,retained
+268,82,Yash Thakur,India,false,true,Fast Bowler,100,Capped Fast Bowlers,pbks,160,retained
+269,1,Adam Zampa,Overseas,true,true,Spinner,200,Capped Spinners,,,added
+270,2,Adil Rashid,Overseas,true,true,Spinner,200,Capped Spinners,,,added
+271,3,Akeal Hosein,Overseas,true,true,Spinner,200,Capped Spinners,csk,200,sold
+272,4,AM Ghazanfar,Overseas,true,true,Spinner,150,Capped Spinners,mi,480,retained
+273,5,Gudakesh Motie,Overseas,true,true,Spinner,75,Capped Spinners,,,added
+274,6,Ish Sodhi,Overseas,true,true,Spinner,100,Capped Spinners,,,added
+275,7,Keshav Maharaj,Overseas,true,true,Spinner,75,Capped Spinners,,,added
+276,8,Kuldeep Yadav,India,false,true,Spinner,200,Capped Spinners,lsg,1325,retained
+277,9,Maheesh Theekshana,Overseas,true,true,Spinner,200,Capped Spinners,,,unsold
+278,10,Manav Suthar,India,false,true,Spinner,75,Capped Spinners,gt,30,retained
+279,11,Mujeeb Ur Rahman,Overseas,true,true,Spinner,200,Capped Spinners,,,unsold
+280,12,Noor Ahmad,Overseas,true,true,Spinner,200,Capped Spinners,csk,1000,retained
+281,13,Ravi Bishnoi,India,false,true,Spinner,200,Capped Spinners,rr,720,sold
+282,14,Rishad Hossain,Overseas,true,true,Spinner,75,Capped Spinners,,,added
+283,15,Sandeep Lamichhane,Overseas,true,true,Spinner,75,Capped Spinners,,,added
+284,16,Sunil Narine,Overseas,true,true,Spinner,200,Capped Spinners,kkr,1200,retained
+285,17,Tabraiz Shamsi,Overseas,true,true,Spinner,200,Capped Spinners,,,added
+286,18,Tanveer Sangha,Overseas,true,true,Spinner,75,Capped Spinners,,,added
+287,19,Varun Chakravarthy,India,false,true,Spinner,200,Capped Spinners,kkr,1200,retained
+288,20,Wahidullah Zadran,Overseas,true,true,Spinner,75,Capped Spinners,,,unsold
+289,21,Waqar Salamkheil,Overseas,true,true,Spinner,100,Capped Spinners,,,unsold
+290,1,Aarya Desai,India,false,false,Batter,30,Uncapped Batters,,,unsold
+291,2,Abhinav Manohar,India,false,false,Batter,30,Uncapped Batters,,,unsold
+292,3,Abhinav Tejrana,India,false,false,Batter,30,Uncapped Batters,,,unsold
+293,4,Akshat Raghuwanshi,India,false,false,Batter,30,Uncapped Batters,lsg,220,sold
+294,5,Akshay Wadkar,India,false,false,Batter,30,Uncapped Batters,,,added
+295,6,Aman Mokhade,India,false,false,Batter,30,Uncapped Batters,,,added
+296,7,Aman Rao,India,false,false,Batter,30,Uncapped Batters,rr,30,sold
+297,8,Amandeep Khare,India,false,false,Batter,30,Uncapped Batters,,,added
+298,9,Andre Siddarth,India,false,false,Batter,30,Uncapped Batters,,,added
+299,10,Angkrish Raghuvanshi,India,false,false,Batter,75,Uncapped Batters,kkr,300,retained
+300,11,Aniket Verma,India,false,false,Batter,30,Uncapped Batters,srh,30,retained
+301,12,Ankit Bawne,India,false,false,Batter,30,Uncapped Batters,,,added
+302,13,Anmolpreet Singh,India,false,false,Batter,30,Uncapped Batters,,,unsold
+303,14,Anustup Majumdar,India,false,false,Batter,30,Uncapped Batters,,,added
+304,15,Aravelly Avanish Rao,India,false,false,Batter,30,Uncapped Batters,,,added
+305,16,Atharva Taide,India,false,false,Batter,30,Uncapped Batters,,,unsold
+306,17,Ayush Mhatre,India,false,false,Batter,30,Uncapped Batters,csk,30,retained
+307,18,Baba Indrajith,India,false,false,Batter,30,Uncapped Batters,,,added
+308,19,Danish Malewar,India,false,false,Batter,30,Uncapped Batters,mi,30,sold
+309,20,Dheeraj Kumar,India,false,false,Batter,30,Uncapped Batters,,,unsold
+310,21,Dhruv Shorey,India,false,false,Batter,30,Uncapped Batters,,,added
+311,22,Harnoor Singh,India,false,false,Batter,30,Uncapped Batters,pbks,30,retained
+312,23,Himanshu Mantri,India,false,false,Batter,30,Uncapped Batters,,,added
+313,24,Himmat Singh,India,false,false,Batter,30,Uncapped Batters,lsg,30,retained
+314,25,Manan Vohra,India,false,false,Batter,30,Uncapped Batters,,,unsold
+315,26,Mandeep Singh,India,false,false,Batter,50,Uncapped Batters,,,added
+316,27,Manish Pandey,India,false,false,Batter,40,Uncapped Batters,kkr,75,retained
+317,28,Mukul Choudhary,India,false,false,Batter,30,Uncapped Batters,lsg,260,sold
+318,29,N Jagadeesan,India,false,false,Batter,30,Uncapped Batters,,,added
+319,30,Nehal Wadhera,India,false,false,Batter,75,Uncapped Batters,pbks,420,retained
+320,31,Nikin Jose,India,false,false,Batter,30,Uncapped Batters,,,added
+321,32,Pradosh Ranjan Paul,India,false,false,Batter,30,Uncapped Batters,,,added
+322,33,Priyam Garg,India,false,false,Batter,30,Uncapped Batters,,,added
+323,34,Pyla Avinash,India,false,false,Batter,30,Uncapped Batters,pbks,30,retained
+324,35,Rahul Buddhi,India,false,false,Batter,30,Uncapped Batters,,,added
+325,36,Ravi Singh,India,false,false,Batter,30,Uncapped Batters,rr,95,sold
+326,37,Ravichandran Smaran,India,false,false,Batter,30,Uncapped Batters,srh,30,retained
+327,38,Ricky Bhui,India,false,false,Batter,30,Uncapped Batters,,,added
+328,39,Rohan Kunnummal,India,false,false,Batter,30,Uncapped Batters,,,added
+329,40,Ruchit Ahir,India,false,false,Batter,30,Uncapped Batters,,,unsold
+330,41,Sachin Baby,India,false,false,Batter,30,Uncapped Batters,,,added
+331,42,Sachin Dhas,India,false,false,Batter,30,Uncapped Batters,,,added
+332,43,Sahil Parakh,India,false,false,Batter,30,Uncapped Batters,dc,30,sold
+333,44,Sarthak Ranjan,India,false,false,Batter,30,Uncapped Batters,kkr,30,sold
+334,45,Shaik Rasheed,India,false,false,Batter,30,Uncapped Batters,,,added
+335,46,Shrijith Krishnan,India,false,false,Batter,30,Uncapped Batters,,,added
+336,47,Shubham Dubey,India,false,false,Batter,40,Uncapped Batters,rr,80,retained
+337,48,Shubham Khajuria,India,false,false,Batter,30,Uncapped Batters,,,added
+338,49,Siddarth Yadav,India,false,false,Batter,30,Uncapped Batters,,,unsold
+339,50,Siddhesh Lad,India,false,false,Batter,30,Uncapped Batters,,,added
+340,51,Swastik Chikara,India,false,false,Batter,30,Uncapped Batters,,,unsold
+341,52,Tanay Thyagarajan,India,false,false,Batter,30,Uncapped Batters,,,unsold
+342,53,Tanmay Agarwal,India,false,false,Batter,30,Uncapped Batters,,,added
+343,54,Virat Singh,India,false,false,Batter,30,Uncapped Batters,,,added
+344,55,Vishnu Solanki,India,false,false,Batter,30,Uncapped Batters,,,added
+345,56,Yash Dhull,India,false,false,Batter,30,Uncapped Batters,,,unsold
+346,57,Yash Dubey,India,false,false,Batter,30,Uncapped Batters,,,added
+347,58,Yash Rathod,India,false,false,Batter,30,Uncapped Batters,,,added
+348,1,Abdul Basith,India,false,false,All-rounder,30,Uncapped All-rounders,,,added
+349,2,Abdul Samad,India,false,false,All-rounder,75,Uncapped All-rounders,lsg,420,retained
+350,3,Ajay Mandal,India,false,false,All-rounder,30,Uncapped All-rounders,dc,30,retained
+351,4,Aman Khan,India,false,false,All-rounder,30,Uncapped All-rounders,csk,40,sold
+352,5,Anukul Roy,India,false,false,All-rounder,30,Uncapped All-rounders,kkr,40,retained
+353,6,Arshad Khan,India,false,false,All-rounder,50,Uncapped All-rounders,gt,130,retained
+354,7,Arshin Kulkarni,India,false,false,All-rounder,30,Uncapped All-rounders,lsg,30,retained
+355,8,Ashutosh Sharma,India,false,false,All-rounder,75,Uncapped All-rounders,dc,380,retained
+356,9,Atharva Ankolekar,India,false,false,All-rounder,30,Uncapped All-rounders,mi,30,sold
+357,10,Atit Sheth,India,false,false,All-rounder,30,Uncapped All-rounders,,,added
+358,11,Ayush Vartak,India,false,false,All-rounder,30,Uncapped All-rounders,,,unsold
+359,12,Azim Kazi,India,false,false,All-rounder,30,Uncapped All-rounders,,,added
+360,13,Baba Aparajith,India,false,false,All-rounder,30,Uncapped All-rounders,,,added
+361,14,Chama Milind,India,false,false,All-rounder,30,Uncapped All-rounders,,,unsold
+362,15,Daksh Kamra,India,false,false,All-rounder,30,Uncapped All-rounders,kkr,30,sold
+363,16,Darshan Nalkande,India,false,false,All-rounder,30,Uncapped All-rounders,,,added
+364,17,Eden Apple Tom,India,false,false,All-rounder,30,Uncapped All-rounders,,,unsold
+365,18,Hrithik Shokeen,India,false,false,All-rounder,30,Uncapped All-rounders,,,added
+366,19,Jalaj Saxena,India,false,false,All-rounder,40,Uncapped All-rounders,,,added
+367,20,Jayant Yadav,India,false,false,All-rounder,40,Uncapped All-rounders,gt,75,retained
+368,21,Kamlesh Nagarkoti,India,false,false,All-rounder,30,Uncapped All-rounders,,,unsold
+369,22,Kanishk Chouhan,India,false,false,All-rounder,30,Uncapped All-rounders,rcb,30,sold
+370,23,Karan Lal,India,false,false,All-rounder,30,Uncapped All-rounders,,,unsold
+371,24,Krains Fuletra,India,false,false,All-rounder,30,Uncapped All-rounders,srh,30,sold
+372,25,Krishnappa Gowtham,India,false,false,All-rounder,100,Uncapped All-rounders,,,added
+373,26,Krunal Pandya,India,false,false,All-rounder,75,Uncapped All-rounders,rcb,575,retained
+374,27,Lalit Yadav,India,false,false,All-rounder,30,Uncapped All-rounders,,,added
+375,28,M Shahrukh Khan,India,false,false,All-rounder,75,Uncapped All-rounders,gt,400,retained
+376,29,Macneil Noronha,India,false,false,All-rounder,30,Uncapped All-rounders,,,unsold
+377,30,Madhav Tiwari,India,false,false,All-rounder,30,Uncapped All-rounders,dc,40,retained
+378,31,Mahesh Pithiya,India,false,false,All-rounder,30,Uncapped All-rounders,,,added
+379,32,Mahipal Lomror,India,false,false,All-rounder,50,Uncapped All-rounders,,,unsold
+380,33,Mangesh Yadav,India,false,false,All-rounder,30,Uncapped All-rounders,rcb,520,sold
+381,34,Manisankar Murasingh,India,false,false,All-rounder,30,Uncapped All-rounders,,,unsold
+382,35,Manoj Bhandage,India,false,false,All-rounder,30,Uncapped All-rounders,,,added
+383,36,Manvanth Kumar,India,false,false,All-rounder,30,Uncapped All-rounders,,,added
+384,37,Mayank Dagar,India,false,false,All-rounder,30,Uncapped All-rounders,,,unsold
+385,38,Mayank Rawat,India,false,false,All-rounder,30,Uncapped All-rounders,mi,30,sold
+386,39,Musheer Khan,India,false,false,All-rounder,30,Uncapped All-rounders,pbks,30,retained
+387,40,Nishant Sindhu,India,false,false,All-rounder,30,Uncapped All-rounders,gt,30,retained
+388,41,Nitish Rana,India,false,false,All-rounder,75,Uncapped All-rounders,dc,420,retained
+389,42,Parth Rekhade,India,false,false,All-rounder,30,Uncapped All-rounders,,,added
+390,43,Praveen Dubey,India,false,false,All-rounder,30,Uncapped All-rounders,pbks,30,sold
+391,44,Prerak Mankad,India,false,false,All-rounder,30,Uncapped All-rounders,,,added
+392,45,Priyansh Arya,India,false,false,All-rounder,75,Uncapped All-rounders,pbks,380,retained
+393,46,Rahul Tewatia,India,false,false,All-rounder,75,Uncapped All-rounders,gt,400,retained
+394,47,Raj Bawa,India,false,false,All-rounder,30,Uncapped All-rounders,mi,30,retained
+395,48,Raj Limbani,India,false,false,All-rounder,30,Uncapped All-rounders,,,unsold
+396,49,Rajvardhan Hangargekar,India,false,false,All-rounder,40,Uncapped All-rounders,,,unsold
+397,50,Ramakrishna Ghosh,India,false,false,All-rounder,30,Uncapped All-rounders,csk,30,retained
+398,51,Rishi Dhawan,India,false,false,All-rounder,30,Uncapped All-rounders,,,added
+399,52,Ritik Tada,India,false,false,All-rounder,30,Uncapped All-rounders,,,unsold
+400,53,RS Ambrish,India,false,false,All-rounder,30,Uncapped All-rounders,,,unsold
+401,54,Sameer Rizvi,India,false,false,All-rounder,40,Uncapped All-rounders,dc,95,retained
+402,55,Sanvir Singh,India,false,false,All-rounder,30,Uncapped All-rounders,,,unsold
+403,56,Satvik Deswal,India,false,false,All-rounder,30,Uncapped All-rounders,rcb,30,sold
+404,57,Shams Mulani,India,false,false,All-rounder,30,Uncapped All-rounders,,,added
+405,58,Shashank Singh,India,false,false,All-rounder,75,Uncapped All-rounders,pbks,550,retained
+406,59,Shivang Kumar,India,false,false,All-rounder,30,Uncapped All-rounders,srh,30,sold
+407,60,Shreyan Chakraborty,India,false,false,All-rounder,30,Uncapped All-rounders,,,added
+408,61,Sijomon Joseph,India,false,false,All-rounder,30,Uncapped All-rounders,,,added
+409,62,Sonu Yadav,India,false,false,All-rounder,30,Uncapped All-rounders,,,added
+410,63,Suyash Prabhudessai,India,false,false,All-rounder,30,Uncapped All-rounders,,,added
+411,64,Swapnil Singh,India,false,false,All-rounder,30,Uncapped All-rounders,rcb,50,retained
+412,65,Tanush Kotian,India,false,false,All-rounder,30,Uncapped All-rounders,,,unsold
+413,66,Tripurana Vijay,India,false,false,All-rounder,30,Uncapped All-rounders,dc,30,retained
+414,67,Utkarsh Singh,India,false,false,All-rounder,30,Uncapped All-rounders,,,unsold
+415,68,Vanshaj Sharma,India,false,false,All-rounder,30,Uncapped All-rounders,,,added
+416,69,Vignesh Puthur,India,false,false,All-rounder,30,Uncapped All-rounders,rr,30,sold
+417,70,Vihaan Malhotra,India,false,false,All-rounder,30,Uncapped All-rounders,rcb,30,sold
+418,71,Vivrant Sharma,India,false,false,All-rounder,30,Uncapped All-rounders,,,added
+419,72,Yudhvir Singh,India,false,false,All-rounder,30,Uncapped All-rounders,rr,35,retained
+420,73,Yuvraj Chaudhary,India,false,false,All-rounder,30,Uncapped All-rounders,,,added
+421,1,Abishek Porel,India,false,false,Wicketkeeper,75,Uncapped Wicketkeepers,dc,400,retained
+422,2,Anuj Rawat,India,false,false,Wicketkeeper,30,Uncapped Wicketkeepers,gt,30,retained
+423,3,Aryan Juyal,India,false,false,Wicketkeeper,30,Uncapped Wicketkeepers,,,added
+424,4,Hardik Tamore,India,false,false,Wicketkeeper,30,Uncapped Wicketkeepers,,,added
+425,5,Harvik Desai,India,false,false,Wicketkeeper,30,Uncapped Wicketkeepers,,,added
+426,6,Kunal Singh Rathore,India,false,false,Wicketkeeper,30,Uncapped Wicketkeepers,,,added
+427,7,Luvnith Sisodia,India,false,false,Wicketkeeper,30,Uncapped Wicketkeepers,,,added
+428,8,Mohammed Azharuddeen,India,false,false,Wicketkeeper,30,Uncapped Wicketkeepers,,,added
+429,9,MS Dhoni,India,false,false,Wicketkeeper,75,Uncapped Wicketkeepers,csk,400,retained
+430,10,Robin Minz,India,false,false,Wicketkeeper,40,Uncapped Wicketkeepers,mi,65,retained
+431,11,Salil Arora,India,false,false,Wicketkeeper,30,Uncapped Wicketkeepers,srh,150,sold
+432,12,Salman Nizar,India,false,false,Wicketkeeper,30,Uncapped Wicketkeepers,,,unsold
+433,13,Tejasvi Dahiya,India,false,false,Wicketkeeper,30,Uncapped Wicketkeepers,kkr,300,sold
+434,14,Tushar Raheja,India,false,false,Wicketkeeper,30,Uncapped Wicketkeepers,,,unsold
+435,15,Urvil Patel,India,false,false,Wicketkeeper,30,Uncapped Wicketkeepers,csk,30,retained
+436,16,Vansh Bedi,India,false,false,Wicketkeeper,30,Uncapped Wicketkeepers,,,unsold
+437,17,Vishnu Vinod,India,false,false,Wicketkeeper,40,Uncapped Wicketkeepers,pbks,95,retained
+438,1,Abhinandan Singh,India,false,false,Fast Bowler,30,Uncapped Fast Bowlers,rcb,30,retained
+439,2,Ajith Ram,India,false,false,Fast Bowler,30,Uncapped Fast Bowlers,,,added
+440,3,Akash Madhwal,India,false,false,Fast Bowler,30,Uncapped Fast Bowlers,,,unsold
+441,4,Akash Singh,India,false,false,Fast Bowler,30,Uncapped Fast Bowlers,lsg,30,retained
+442,5,Amit Kumar,India,false,false,Fast Bowler,30,Uncapped Fast Bowlers,srh,30,sold
+443,6,Ankit Rajpoot,India,false,false,Fast Bowler,30,Uncapped Fast Bowlers,,,added
+444,7,Anubhav Agarwal,India,false,false,Fast Bowler,30,Uncapped Fast Bowlers,,,added
+445,8,Anureet Singh,India,false,false,Fast Bowler,30,Uncapped Fast Bowlers,,,added
+446,9,Arjun Tendulkar,India,false,false,Fast Bowler,30,Uncapped Fast Bowlers,lsg,30,retained
+447,10,Arzan Nagwaswalla,India,false,false,Fast Bowler,30,Uncapped Fast Bowlers,,,added
+448,11,Ashwani Kumar,India,false,false,Fast Bowler,30,Uncapped Fast Bowlers,mi,30,retained
+449,12,Barinder Sran,India,false,false,Fast Bowler,50,Uncapped Fast Bowlers,,,added
+450,13,Basil Thampi,India,false,false,Fast Bowler,30,Uncapped Fast Bowlers,,,added
+451,14,Brijesh Sharma,India,false,false,Fast Bowler,30,Uncapped Fast Bowlers,rr,30,sold
+452,15,Chetan Sakariya,India,false,false,Fast Bowler,75,Uncapped Fast Bowlers,,,unsold
+453,16,Darshan Misal,India,false,false,Fast Bowler,30,Uncapped Fast Bowlers,,,added
+454,17,Gurjapneet Singh,India,false,false,Fast Bowler,50,Uncapped Fast Bowlers,csk,220,retained
+455,18,Irfan Umair,India,false,false,Fast Bowler,30,Uncapped Fast Bowlers,,,unsold
+456,19,Ishan Porel,India,false,false,Fast Bowler,30,Uncapped Fast Bowlers,,,added
+457,20,Ishant Sharma,India,false,false,Fast Bowler,40,Uncapped Fast Bowlers,gt,75,retained
+458,21,Izaz Sawariya,India,false,false,Fast Bowler,30,Uncapped Fast Bowlers,,,unsold
+459,22,Jikku Bright,India,false,false,Fast Bowler,30,Uncapped Fast Bowlers,,,unsold
+460,23,KM Asif,India,false,false,Fast Bowler,40,Uncapped Fast Bowlers,,,unsold
+461,24,Kulwant Khejroliya,India,false,false,Fast Bowler,30,Uncapped Fast Bowlers,,,added
+462,25,Mohammed Izhar,India,false,false,Fast Bowler,30,Uncapped Fast Bowlers,mi,30,sold
+463,26,Mohit Avasthi,India,false,false,Fast Bowler,30,Uncapped Fast Bowlers,,,added
+464,27,Mohsin Khan,India,false,false,Fast Bowler,75,Uncapped Fast Bowlers,lsg,400,retained
+465,28,Money Grewal,India,false,false,Fast Bowler,30,Uncapped Fast Bowlers,,,unsold
+466,29,Mujtaba Yousuf,India,false,false,Fast Bowler,30,Uncapped Fast Bowlers,,,added
+467,30,Mukesh Choudhary,India,false,false,Fast Bowler,30,Uncapped Fast Bowlers,csk,30,retained
+468,31,Naman Tiwari,India,false,false,Fast Bowler,30,Uncapped Fast Bowlers,lsg,100,sold
+469,32,Onkar Tarmale,India,false,false,Fast Bowler,30,Uncapped Fast Bowlers,srh,30,sold
+470,33,Pradeep Sangwan,India,false,false,Fast Bowler,50,Uncapped Fast Bowlers,,,added
+471,34,Praful Hinge,India,false,false,Fast Bowler,30,Uncapped Fast Bowlers,srh,30,sold
+472,35,Prithvi Raj,India,false,false,Fast Bowler,30,Uncapped Fast Bowlers,gt,30,sold
+473,36,Raghav Goyal,India,false,false,Fast Bowler,30,Uncapped Fast Bowlers,,,added
+474,37,Sakib Hussain,India,false,false,Fast Bowler,30,Uncapped Fast Bowlers,srh,30,sold
+475,38,Sandeep Sharma,India,false,false,Fast Bowler,75,Uncapped Fast Bowlers,rr,400,retained
+476,39,Sandeep Warrier,India,false,false,Fast Bowler,75,Uncapped Fast Bowlers,,,added
+477,40,Satyanarayana Raju,India,false,false,Fast Bowler,30,Uncapped Fast Bowlers,,,added
+478,41,Siddarth Kaul,India,false,false,Fast Bowler,40,Uncapped Fast Bowlers,,,added
+479,42,Simarjeet Singh,India,false,false,Fast Bowler,30,Uncapped Fast Bowlers,,,unsold
+480,43,Sushant Mishra,India,false,false,Fast Bowler,30,Uncapped Fast Bowlers,rr,90,sold
+481,44,Vaibhav Arora,India,false,false,Fast Bowler,50,Uncapped Fast Bowlers,kkr,180,retained
+482,45,Vidwath Kaverappa,India,false,false,Fast Bowler,30,Uncapped Fast Bowlers,,,added
+483,46,Vishal Nishad,India,false,false,Fast Bowler,30,Uncapped Fast Bowlers,pbks,30,sold
+484,47,Yash Raj Punja,India,false,false,Fast Bowler,30,Uncapped Fast Bowlers,rr,30,sold
+485,1,Chintal Gandhi,India,false,false,Spinner,30,Uncapped Spinners,,,unsold
+486,2,Digvesh Rathi,India,false,false,Spinner,30,Uncapped Spinners,lsg,30,retained
+487,3,KC Cariappa,India,false,false,Spinner,30,Uncapped Spinners,,,unsold
+488,4,Kumar Kartikeya,India,false,false,Spinner,30,Uncapped Spinners,,,unsold
+489,5,Manimaran Siddharth,India,false,false,Spinner,40,Uncapped Spinners,lsg,75,retained
+490,6,Mayank Markande,India,false,false,Spinner,30,Uncapped Spinners,mi,30,retained
+491,7,Mohit Rathee,India,false,false,Spinner,30,Uncapped Spinners,,,unsold
+492,8,Murugan Ashwin,India,false,false,Spinner,30,Uncapped Spinners,,,unsold
+493,9,Prashant Solanki,India,false,false,Spinner,30,Uncapped Spinners,kkr,30,sold
+494,10,Raghu Sharma,India,false,false,Spinner,30,Uncapped Spinners,mi,30,retained
+495,11,Rahul Chahar,India,false,false,Spinner,100,Uncapped Spinners,csk,520,sold
+496,12,Shivam Shukla,India,false,false,Spinner,30,Uncapped Spinners,,,unsold
+497,13,Shreyas Gopal,India,false,false,Spinner,30,Uncapped Spinners,csk,30,retained
+498,14,Suyash Sharma,India,false,false,Spinner,50,Uncapped Spinners,rcb,260,retained
+499,15,Tejas Baroka,India,false,false,Spinner,30,Uncapped Spinners,,,unsold
+500,16,Zeeshan Ansari,India,false,false,Spinner,30,Uncapped Spinners,dc,40,retained
