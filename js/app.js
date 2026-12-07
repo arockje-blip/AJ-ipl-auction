@@ -3,9 +3,11 @@ import {login,logout,session,saveSession} from './auth.js';
 import {faceHTML,crestHTML,shrink} from './art.js';
 import {ensureFranchises,initGame} from './database-setup.js';
 import * as E from './auctionEngine.js';
+import {makeOps} from './auction-ops.js';
 const $=q=>document.querySelector(q);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let me=session(), cfg=E.DEFAULTS, unsubs=[], tab='participants', A={status:'idle'}, T=[];
+const ops=makeOps({S,cfg:()=>cfg});
 const toast=m=>{const t=$('#toast');t.textContent=m;t.className='show';clearTimeout(toast.t);toast.t=setTimeout(()=>t.className='',Math.max(3000,String(m).length*70))};
 const go=async f=>{try{await f()}catch(e){toast(e.message||e)}};
 const badge=f=>crestHTML(f,44);
@@ -13,13 +15,7 @@ export const RL={admin:'admin & auctioneer',participant:'team manager',picker:'p
 export const TABS={admin:['participants','players','sets','retention','auction','squads','stats','results','settings','reset'],picker:['draw','squads','results'],participant:['bid','squads','results']};
 const FIRST={admin:'participants',picker:'draw',participant:'bid'};
 const freeCode=async()=>{ const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; for(let k=0;k<20;k++){ const c=Array.from({length:6},()=>A[Math.floor(Math.random()*A.length)]).join(''); if(!(await S.getDoc(S.ref('games',c))).exists()) return c; } throw new Error('could not make a code, try again'); };
-async function joinTeam(code,fid){
-  S.setGame(code); const sd=await S.getDoc(S.ref('auctionSettings','main')), c={...E.DEFAULTS,...(sd.exists()?sd.data():{})};
-  const st=(await S.getDoc(S.ref('auctions','current'))).data()||{}; if(st.status&&st.status!=='idle') throw new Error('this auction has already started');
-  if((await S.getDoc(S.ref('teams',fid))).exists()) throw new Error('this franchise is already taken in this auction');
-  await S.setDoc(S.ref('teams',fid),{franchiseId:fid,participant:me.id,name:me.name,initialPurse:c.purse,retentionSpend:0,spent:0,purse:c.purse,squad:[],overseas:0,prices:[],retained:[],retCosts:[],rtmLeft:c.rtmCount,rtmUsed:0});
-  await S.setDoc(S.ref('participants',me.id),{name:me.name,franchiseId:fid}); await S.setDoc(S.ref('members',me.id),{role:'participant',teamId:fid,name:me.name});
-}
+async function joinTeam(code,fid){ S.setGame(code); await ops.joinTeam(fid,me); }
 async function enterGame(code){
   S.setGame(code); const g=await S.getDoc(S.ref('games',code)); if(!g.exists()) throw new Error('auction not found'); const gd=g.data();
   if(me.role==='admin'&&gd.adminId!==me.id) throw new Error('this is not your auction');
@@ -61,7 +57,9 @@ export const api={
   tab:t=>{tab=t;view()}, tabs:()=>TABS[me.role]
 };
 export {toast,go};
-const live=()=>{ if(['auction','bid','draw','participants'].includes(tab)) view(); };
+const live=()=>{ if(!['auction','bid','draw','participants'].includes(tab)) return; const v=$('#v'), keep={}, fo=document.activeElement;
+  if(v) v.querySelectorAll('input[id],select[id],textarea[id]').forEach(e=>{ keep[e.id]=e.value }); const fid=fo&&v&&v.contains(fo)?fo.id:null, ss=fid?fo.selectionStart:null;
+  view(); const w=$('#v'); if(!w) return; Object.entries(keep).forEach(([id,val])=>{ const e=w.querySelector('#'+id); if(e&&val) e.value=val; }); if(fid){ const e=w.querySelector('#'+fid); if(e){ e.focus(); try{ e.setSelectionRange(ss,ss) }catch{} } } };
 const view=()=>({participants,players,sets,retention,squads,stats,settings,reset,auction,results,draw,bid}[tab]||(()=>{}))();
 const V=h=>{const el=$('#v'); if(el) el.innerHTML=h};
 async function participants(){
@@ -258,63 +256,21 @@ async function players(more){
       if(!confirm('Delete '+p.name+'?')) return; await S.deleteDoc(S.ref('players',p.id)); await reindex(); toast('Deleted'); players(); }));
   }
 }
-async function startPlayer(pid){
-  await S.runTransaction(S.db,async tx=>{
-    const a=(await tx.get(S.ref('auctions','current'))).data(), pl=await tx.get(S.ref('players',pid));
-    if(a.status!=='idle') throw new Error('Finish the current player first'); if(a.closed) throw new Error('The auction has ended');
-    if(!pl.exists()||pl.data().status!=='available') throw new Error('Player is not available (already drawn?)');
-    tx.update(S.ref('players',pid),{status:'live'});
-    tx.set(S.ref('auctions','current'),{status:'live',player:pl.data(),bid:0,bidTeam:null,bidder:null,endsAt:Date.now()+cfg.timer*2000,log:[],hist:[],rtmTeam:null,pausedLeft:null}); });
-}
 let PC=null,PCst=null,PCt=0;
 async function draw(){
-  const sets=(await S.getDocs(S.col('auctionSets'))).docs.map(d=>d.data()).sort((x,y)=>(x.order??99)-(y.order??99)||x.name.localeCompare(y.name)), p=A.player, busy=A.status!=='idle'||A.closed; if(!PC||PCst!==A.status||Date.now()-PCt>15000){PC=(await S.getDocs(S.col('players'))).docs.map(d=>d.data());PCst=A.status;PCt=Date.now()} const prog=sets.map(x=>({...x,total:PC.filter(y=>y.setId===x.name).length,left:PC.filter(y=>y.setId===x.name&&y.status==='available').length})), cur=prog.find(x=>x.left>0);
-  V(`<h2>Player Picker</h2><div class=card><p>now drawing: <b>${cur?esc(cur.name):'auction complete'}</b> (${cur?cur.left:0} left). sets run in a fixed order, no skipping.</p><button id=d ${busy?'disabled':''}>DRAW NEXT PLAYER</button></div><table>${prog.map(x=>`<tr><td>${x.order??''}<td>${esc(x.name)}<td>${x.left}/${x.total}<td>${x===cur?'current':x.left?'upcoming':'done'}</tr>`).join('')}</table>${A.closed?'<p class=bad>The auction has ended.</p>':''}
+  const sets=(await S.getDocs(S.col('auctionSets'))).docs.map(d=>d.data()).sort((x,y)=>(x.order??99)-(y.order??99)||x.name.localeCompare(y.name)), p=A.player, busy=A.status!=='idle'||A.closed; if(!PC||PCst!==A.status||Date.now()-PCt>15000){PC=(await S.getDocs(S.col('players'))).docs.map(d=>d.data());PCst=A.status;PCt=Date.now()} const prog=sets.map(x=>({...x,total:PC.filter(y=>y.setId===x.name).length,left:PC.filter(y=>y.setId===x.name&&y.status==='available').length})), cur=prog.find(x=>x.left>0), unL=PC.filter(y=>y.status==='unsold'&&!y.reoffered).length;
+  V(`<h2>Player Picker</h2><div class=card><p>now drawing: <b>${cur?esc(cur.name):unL?'unsold round':'auction complete'}</b> (${cur?cur.left:unL} left). sets run in a fixed order, no skipping.</p><button id=d ${busy?'disabled':''}>DRAW NEXT PLAYER</button></div><table>${prog.map(x=>`<tr><td>${x.order??''}<td>${esc(x.name)}<td>${x.left}/${x.total}<td>${x===cur?'current':x.left?'upcoming':'done'}</tr>`).join('')}</table>${A.closed?'<p class=bad>The auction has ended.</p>':''}
   ${p?`<div class="pcard flip"><div class=pic>${faceHTML(p,150)}</div><h2>${esc(p.name)}</h2><p>${esc(p.role)} · ${esc(p.nationality)} · ${p.capped?'Capped':'Uncapped'}</p><p>Base ${E.fmt(p.base)}</p><p>${({live:'On the block',paused:'Paused',rtm:'RTM decision pending'})[A.status]||'Done'}</p></div>`:''}`);
-  $('#d').onclick=()=>go(async()=>{
-    const av=(await S.getDocs(S.query(S.col('players'),S.where('status','==','available')))).docs.map(d=>d.data()); const c2=sets.find(x=>av.some(y=>y.setId===x.name)); if(!c2) throw new Error('auction complete: no players left'); const pool=av.filter(y=>y.setId===c2.name), pick=pool[Math.floor(Math.random()*pool.length)]; await startPlayer(pick.id); toast(pick.name+' drawn. '+(pool.length-1)+' left in this set'); });
+  $('#d').onclick=()=>go(async()=>{ const r=await ops.drawNext(); toast(r.player.name+' drawn. '+(r.pool-1)+' left in '+(r.round==='unsold'?'the unsold round':'this set')); });
 }
 setInterval(()=>{const e=$('#tm'); if(!e) return; e.textContent=A.status==='paused'?'Paused':A.status==='rtm'?'':A.endsAt?Math.max(0,Math.ceil((A.endsAt-Date.now())/1000))+'s':''},500);
 const panel=()=>{const p=A.player; if(!p||!['live','paused','rtm'].includes(A.status)) return '<div class=card>Waiting for the Player Picker to draw…</div>';
   const banner=A.status==='paused'?'<p class=bad>⏸ AUCTION PAUSED</p>':A.status==='rtm'?`<p class=bad>⚡ RTM: ${esc((A.rtmTeam||'').toUpperCase())} may match ${E.fmt(A.bid)}</p>`:'';
   return `<div class=pcard><div class=pic>${faceHTML(p,150)}</div><h2>${esc(p.name)}</h2><p>${esc(p.role)} · ${esc(p.nationality)} · ${p.capped?'Capped':'Uncapped'} · Base ${E.fmt(p.base)}${p.prevTeam?' · Previous team '+esc(p.prevTeam.toUpperCase()):''}</p>${banner}
   <h1>${A.bid?E.fmt(A.bid):'No bids'}</h1><p>${esc(A.bidTeam||'')} ${esc(A.bidder||'')}</p><h3 id=tm></h3><ul>${(A.log||[]).slice(-6).reverse().map(l=>`<li>${esc(l)}</li>`).join('')}</ul></div>`};
-// ---- one place that finalises a player: SOLD / RTM / UNSOLD. Reads first, writes after (Firestore transaction rule). ----
-async function applySale(tx,d,teamId,how){
-  const pr=S.ref('players',d.player.id), hr=S.ref('auctionHistory',d.player.id);
-  if(!teamId){ tx.update(pr,{status:'unsold'}); tx.set(hr,{player:d.player.name,team:null,price:0,bids:d.log||[],at:Date.now(),how:'unsold'}); }
-  else{ const tr=S.ref('teams',teamId), t=(await tx.get(tr)).data(), err=E.bidError(t,d.player,d.bid,cfg); if(err) throw new Error(err);
-    const sp=t.spent+d.bid;
-    tx.update(tr,{spent:sp,purse:t.initialPurse-(t.retentionSpend||0)-sp,squad:[...t.squad,d.player.id],overseas:t.overseas+(d.player.overseas?1:0),prices:[...t.prices,d.bid],...(how==='rtm'?{rtmLeft:(t.rtmLeft??cfg.rtmCount)-1,rtmUsed:(t.rtmUsed||0)+1}:{})});
-    tx.update(pr,{status:'sold',soldTo:teamId,price:d.bid});
-    tx.set(hr,{player:d.player.name,team:teamId,price:d.bid,bids:d.log||[],at:Date.now(),how}); }
-  tx.update(S.ref('auctions','current'),{status:'idle',rtmTeam:null,pausedLeft:null});
-}
 const AR=()=>S.ref('auctions','current');
 const liveOrPaused=d=>['live','paused'].includes(d.status);
-async function sold(){ await S.runTransaction(S.db,async tx=>{
-  const d=(await tx.get(AR())).data(); if(!liveOrPaused(d)) throw new Error('Nothing live'); if(!d.bidTeam) throw new Error('No bids. Mark UNSOLD instead');
-  const pv=d.player.prevTeam; let offer=false;
-  if(cfg.rtmEnabled!==false&&pv&&pv!==d.bidTeam){ const ps=await tx.get(S.ref('teams',pv)); if(ps.exists()){ const t=ps.data(); offer=(t.rtmLeft??cfg.rtmCount)>0&&!E.bidError(t,d.player,d.bid,cfg); } }   // RTM only if eligible: has a right left, can afford it, squad/overseas OK
-  if(offer){ tx.update(AR(),{status:'rtm',rtmTeam:pv,pausedLeft:null}); return; }
-  await applySale(tx,d,d.bidTeam,'auction'); }); }
-async function unsold(){ await S.runTransaction(S.db,async tx=>{ const d=(await tx.get(AR())).data(); if(!liveOrPaused(d)) throw new Error('Nothing live'); await applySale(tx,d,null,'unsold'); }); }
-async function rtmDecide(accept){ await S.runTransaction(S.db,async tx=>{ const d=(await tx.get(AR())).data(); if(d.status!=='rtm') throw new Error('No RTM decision pending');
-  await applySale(tx,d,accept?d.rtmTeam:d.bidTeam,accept?'rtm':'rtm-declined'); }); }
-async function pauseResume(){ await S.runTransaction(S.db,async tx=>{ const d=(await tx.get(AR())).data();
-  if(d.status==='live') tx.update(AR(),{status:'paused',pausedLeft:Math.max(0,(d.endsAt||0)-Date.now())});
-  else if(d.status==='paused') tx.update(AR(),{status:'live',endsAt:Date.now()+Math.max(5000,d.pausedLeft||0),pausedLeft:null});
-  else throw new Error('Nothing to pause'); }); }
-async function rejectBid(){ await S.runTransaction(S.db,async tx=>{ const d=(await tx.get(AR())).data(); if(!liveOrPaused(d)) throw new Error('Nothing live');
-  const h=[...(d.hist||[])]; if(!h.length) throw new Error('No bid to reject'); const rj=h.pop(), last=h[h.length-1];
-  tx.update(AR(),{hist:h,bid:last?last.amt:0,bidTeam:last?last.team:null,bidder:last?last.bidder:null,log:[...(d.log||[]),`REJECTED ${rj.team.toUpperCase()} ${E.fmt(rj.amt)}`],...(d.status==='live'?{endsAt:Date.now()+cfg.timer*1000}:{})}); }); }
-async function redraw(){ if(cfg.allowRedraw===false) throw new Error('Redraw is switched off in Settings');
-  await S.runTransaction(S.db,async tx=>{ const d=(await tx.get(AR())).data(); if(!liveOrPaused(d)) throw new Error('Nothing live'); if(d.bid) throw new Error('Bids exist. Reject them first');
-    tx.update(S.ref('players',d.player.id),{status:'available'}); tx.update(AR(),{status:'idle',player:null,log:[],hist:[],rtmTeam:null,pausedLeft:null}); }); }
-async function manualPick(name){ if(cfg.allowManual===false) throw new Error('Manual pick is switched off in Settings');
-  const id=slug(name); if(!id) throw new Error('Type a player name'); const p=await S.getDoc(S.ref('players',id));
-  if(!p.exists()) throw new Error('No player named "'+name.trim()+'" (matching ignores case)'); if(p.data().status!=='available') throw new Error(p.data().name+' is '+p.data().status);
-  await startPlayer(id); }
+const {sold,unsold,rtmDecide,pauseResume,rejectBid,redraw,manualPick,placeBid}=ops;
 const rtmBox=()=>{const t=T.find(x=>x.franchiseId===A.rtmTeam); return `<div class=card><b>RTM decision</b><p>${esc((A.rtmTeam||'').toUpperCase())}${t?' ('+esc(t.name)+')':''} can match ${E.fmt(A.bid)} to take the player. Current high bidder: ${esc((A.bidTeam||'').toUpperCase())}. RTM rights left: ${t?(t.rtmLeft??cfg.rtmCount):'?'}</p><button id=rtmy>ACCEPT RTM (match ${E.fmt(A.bid)})</button><button id=rtmn>DECLINE RTM</button></div>`};
 const bindRtm=()=>{ if($('#rtmy')){ $('#rtmy').onclick=()=>go(()=>rtmDecide(true)); $('#rtmn').onclick=()=>go(()=>rtmDecide(false)); } };
 function auction(){
@@ -327,7 +283,7 @@ function auction(){
   <div class=grid>${T.map(t=>`<div class=card><b>${esc(t.franchiseId.toUpperCase())}</b> ${esc(t.name)}<p>${E.fmt(t.purse)} · ${t.squad.length}/${cfg.maxSquad} · OS ${t.overseas} · RTM ${t.rtmLeft??cfg.rtmCount}</p></div>`).join('')}</div>`);
   $('#sold').onclick=()=>go(sold); $('#uns').onclick=()=>go(unsold); $('#ps').onclick=()=>go(pauseResume); $('#rj').onclick=()=>go(rejectBid);
   if($('#rd')) $('#rd').onclick=()=>go(redraw);
-  $('#end').onclick=()=>go(async()=>{ if(!A.closed&&!confirm('End the auction? No more players can be drawn until you reopen it.')) return; await S.updateDoc(AR(),{closed:!A.closed}); });
+  $('#end').onclick=()=>go(async()=>{ if(!A.closed&&!confirm('End the auction? No more players can be drawn until you reopen it.')) return; await ops.toggleEnd(); });
   if($('#mp')){ $('#mp').onclick=()=>go(()=>manualPick($('#mn').value));
     $('#mn').oninput=async()=>{ const v=$('#mn').value.trim(); if(!v) return hint($('#mh'),1,''); const p=(await nameIndex()).get(slug(v));
       hint($('#mh'),p&&p.status==='available',!p?'⚠️ No player with this name':p.status==='available'?`✅ ${p.name} (${p.setId}, base ${E.fmt(p.base)}) is available`:`⚠️ ${p.name} is already ${p.status}`); }; }
@@ -340,12 +296,7 @@ function bid(){
   ${A.status==='rtm'&&A.rtmTeam===t.franchiseId?rtmBox():''}
   <button id=b ${A.status!=='live'||A.bidTeam===t.franchiseId||cfg.allowBids===false?'disabled':''}>BID ${p?E.fmt(nb):''}</button>`);
   bindRtm();
-  $('#b').onclick=()=>go(()=>S.runTransaction(S.db,async tx=>{
-    const a=(await tx.get(AR())).data(), tm=(await tx.get(S.ref('teams',me.teamId))).data();
-    if(cfg.allowBids===false) throw new Error('Bidding is switched off'); if(a.status!=='live') throw new Error(a.status==='paused'?'Auction is paused':'Not live');
-    if(a.endsAt<Date.now()) throw new Error('Timer ended'); if(a.bidTeam===me.teamId) throw new Error('You lead');
-    const amt=E.nextBid(a.bid,a.player.base,!!a.bid,cfg.incs), err=E.bidError(tm,a.player,amt,cfg); if(err) throw new Error(err);
-    tx.update(AR(),{bid:amt,bidTeam:me.teamId,bidder:me.name,endsAt:Date.now()+cfg.timer*1000,log:[...a.log,`${me.teamId.toUpperCase()} ${E.fmt(amt)}`],hist:[...(a.hist||[]),{team:me.teamId,bidder:me.name,amt}]}); }));
+  $('#b').onclick=()=>go(()=>placeBid(me.teamId,me.name));
 }
 async function sets(){
   const q=(await S.getDocs(S.col('auctionSets'))).docs.map(d=>d.data()).sort((a,b)=>(a.order??99)-(b.order??99));

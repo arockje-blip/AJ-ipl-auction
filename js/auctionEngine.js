@@ -1,5 +1,5 @@
 // Pure calculation module. Prices are in LAKHS (100 = 1 crore).
-export const DEFAULTS = {name:'IPL Mega Auction 2027',purse:12000,minSquad:18,maxSquad:25,maxOverseas:9,timer:30,minBase:30,rules:'custom',maxRetention:6,retSlabs:[1800,1400,1100,1800,1400,1100],rtmEnabled:true,rtmCount:3,allowRedraw:true,allowManual:true,allowBids:true,incs:'100:5,200:10,500:20,99999:25'};
+export const DEFAULTS = {name:'IPL Mega Auction 2027',purse:12000,minSquad:18,maxSquad:25,maxOverseas:9,timer:30,minBase:30,rules:'custom',maxRetention:6,retSlabs:[1800,1400,1100,1800,1400,1100],rtmEnabled:true,rtmCount:3,allowRedraw:true,allowManual:true,allowBids:true,incs:'500:10,1000:25,99999:30'};
 // Bid increments come from a setting like "100:5,200:10,500:20,99999:25" = below 1 Cr step 5 L, below 2 Cr step 10 L ...
 export const parseIncs = s => String(s||'').split(',').map(x=>x.trim().split(':').map(Number)).filter(p=>p.length===2&&p[0]>0&&p[1]>0).sort((a,b)=>a[0]-b[0]);
 export const increment = (cur,incs=DEFAULTS.incs) => { const t=parseIncs(incs); return (t.find(([upto])=>cur<upto)||t[t.length-1]||[0,25])[1]; };
