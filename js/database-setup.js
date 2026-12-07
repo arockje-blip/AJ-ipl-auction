@@ -1,6 +1,5 @@
 import {ref,getDoc,setDoc,getDocs,deleteDoc,col,setGame} from './firebase-service.js';
 import {DEFAULTS} from './auctionEngine.js';
-import {createUser} from './auth.js';
 const F=(id,name,short,c1,c2,seasons,status)=>({id,name,short,colors:[c1,c2],seasons,status});
 export const FRANCHISES=[
 F('csk','Chennai Super Kings','CSK','#fdb913','#0b3d91','2008-present','current'),
@@ -15,12 +14,11 @@ F('gt','Gujarat Titans','GT','#1b2133','#b59b5b','2022-present','current'),
 F('lsg','Lucknow Super Giants','LSG','#00a3e0','#ffcc00','2022-present','current')];
 export const ACTIVE_IDS=FRANCHISES.map(f=>f.id);   // exactly the 10 franchises playing IPL 2027
 // Idempotent: never overwrites existing docs.
-export async function seed(adminUser,adminPass){
+export async function seed(){
   const log=[];
   for(const f of FRANCHISES){ const r=ref('franchises',f.id); if(!(await getDoc(r)).exists()){await setDoc(r,f);log.push('franchise '+f.id);} }
   const sr=ref('auctionSettings','main'); if(!(await getDoc(sr)).exists()){await setDoc(sr,DEFAULTS);log.push('settings');}
   const ar=ref('auctions','current'); if(!(await getDoc(ar)).exists()){await setDoc(ar,{status:'idle'});log.push('auction state');}
-  if(adminUser){ await createUser(adminUser,adminPass,'admin',{name:adminUser}); log.push('admin user'); }
   return log;
 }
 export const needsSetup = async()=> (await getDocs(col('users'))).empty;

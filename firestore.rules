@@ -3,12 +3,6 @@ service cloud.firestore {
   match /databases/{db}/documents {
     // LIMITATION: there is no Firebase Auth, so rules cannot know WHO is calling. They only enforce data SHAPE and invariants
     // (non-negative purse, squad cap, accounts cannot be edited or deleted from the app). Roles are enforced in the browser only. See README.
-    match /users/{u} {
-      allow read: if true;   // needed for login lookups (salted hashes only; no plaintext passwords or dates of birth are stored)
-      allow create: if request.resource.data.role in ['admin','picker','participant']
-                    && request.resource.data.keys().hasAll(['mail','name','nameLc','role','salt','hash','dsalt','dhash']);
-      allow update, delete: if false;
-    }
     match /franchises/{f} { allow read, write: if true; }
     match /_health/{h} { allow read, write: if true; }
     match /games/{g} {
