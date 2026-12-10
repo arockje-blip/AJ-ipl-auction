@@ -67,3 +67,11 @@ td,th{padding:8px 10px;text-align:left;border-bottom:1px solid rgba(255,255,255,
 #toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:10;padding:12px 20px;border-radius:999px;display:none;background:linear-gradient(135deg,rgba(255,80,100,.85),rgba(255,160,80,.85));backdrop-filter:blur(10px);box-shadow:0 10px 30px rgba(0,0,0,.5);max-width:90vw}#toast.show{display:block}
 @media(max-width:760px){.shell{flex-direction:column}.side{width:auto;height:auto;position:static}.teampick{grid-template-columns:repeat(5,1fr)}}
 @media print{.liquid,.side,button,#toast,input,select{display:none!important}body{background:#fff;color:#000;text-transform:none}.card,table{background:#fff;border:1px solid #999;box-shadow:none}td,th{border-color:#999}th{color:#000}}
+
+/* sign up / login */
+.seg{display:flex;gap:6px;margin:10px 0}.seg button{flex:1;padding:9px;border-radius:12px;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.08);color:inherit;cursor:pointer}
+.seg button.on{background:rgba(255,255,255,.28);font-weight:700}
+.gbtn{background:#fff;color:#222}.or{text-align:center;opacity:.7;margin:10px 0;font-size:13px}
+.tp.taken{opacity:.35;cursor:not-allowed}
+
+h2 .crest,h3 .crest,p .crest,.card .crest{vertical-align:middle;margin-right:6px}

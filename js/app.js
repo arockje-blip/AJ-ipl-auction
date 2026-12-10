@@ -1,16 +1,18 @@
 import * as S from './firebase-service.js';
-import {login,logout,session,saveSession} from './auth.js';
+import {authReady,signUp,signIn,signInGoogle,resetPassword,signOutUser,session,saveSession} from './auth.js';
 import {faceHTML,crestHTML,shrink} from './art.js';
-import {ensureFranchises,initGame} from './database-setup.js';
+import {ensureFranchises,initGame,FRANCHISES} from './database-setup.js';
 import * as E from './auctionEngine.js';
 import {makeOps} from './auction-ops.js';
 const $=q=>document.querySelector(q);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let me=session(), cfg=E.DEFAULTS, unsubs=[], tab='participants', A={status:'idle'}, T=[];
+let me=null, cfg=E.DEFAULTS, unsubs=[], tab='participants', A={status:'idle'}, T=[];
+const mkMe=(u,s)=>u?{id:u.uid,name:u.displayName||String(u.email||'player').split('@')[0],email:u.email||'',role:(s&&s.role)||null,fid:null,game:(s&&s.game)||null,teamId:null}:null;
 const ops=makeOps({S,cfg:()=>cfg});
 const toast=m=>{const t=$('#toast');t.textContent=m;t.className='show';clearTimeout(toast.t);toast.t=setTimeout(()=>t.className='',Math.max(3000,String(m).length*70))};
 const go=async f=>{try{await f()}catch(e){toast(e.message||e)}};
 const badge=f=>crestHTML(f,44);
+const FR=Object.fromEntries(FRANCHISES.map(f=>[f.id,f])), cr=(id,n=30)=>FR[id]?crestHTML(FR[id],n):'';   // team crest by franchise id (logos/<id>.png or generated)
 export const RL={admin:'admin & auctioneer',participant:'team manager',picker:'player picker'};
 export const TABS={admin:['participants','players','sets','retention','auction','squads','stats','results','settings','reset'],picker:['draw','squads','results'],participant:['bid','squads','results']};
 const FIRST={admin:'participants',picker:'draw',participant:'bid'};
@@ -19,19 +21,25 @@ async function joinTeam(code,fid){ S.setGame(code); await ops.joinTeam(fid,me); 
 async function enterGame(code){
   S.setGame(code); const g=await S.getDoc(S.ref('games',code)); if(!g.exists()) throw new Error('auction not found'); const gd=g.data();
   if(me.role==='admin'&&gd.adminId!==me.id) throw new Error('this is not your auction');
-  if(me.role!=='admin'){ const mem=await S.getDoc(S.ref('members',me.id)); if(!mem.exists()) throw new Error('you have not joined this auction'); me.teamId=mem.data().teamId||null; }
+  if(me.role!=='admin'){ const mem=await S.getDoc(S.ref('members',me.id)); if(!mem.exists()) throw new Error('you have not joined this auction'); me.teamId=mem.data().teamId||null; me.fid=me.teamId; me.slot=mem.data().slot||null; }
   const sd=await S.getDoc(S.ref('auctionSettings','main')); cfg={...E.DEFAULTS,...(sd.exists()?sd.data():{})};
-  me.game=code; me.gameName=gd.name; saveSession(me); localStorage.lastCode=code; PC=null;
+  me.epoch=gd.epoch||0; me.game=code; me.gameName=gd.name; saveSession(me); localStorage.lastCode=code; PC=null;
 }
-async function joinGame(code){
+async function joinGame(code,fid){
   code=String(code||'').trim().toUpperCase(); const g=await S.getDoc(S.ref('games',code)); if(!g.exists()) throw new Error('no auction with this code');
   S.setGame(code);
   if(!(await S.getDoc(S.ref('members',me.id))).exists()){
-    if(me.role==='picker'){ const gd=g.data(); if(gd.picker&&gd.picker!==me.id) throw new Error('this auction already has a picker');
-      await S.updateDoc(S.ref('games',code),{picker:me.id,pickerName:me.name}); await S.setDoc(S.ref('members',me.id),{role:'picker',name:me.name}); }
-    else await joinTeam(code,me.fid);
+    if(me.role==='picker') await ops.joinPicker(fid,me);
+    else{ if(!fid) throw new Error('pick a team'); await joinTeam(code,fid); }
   }
   await enterGame(code);
+}
+async function lookup(code){
+  code=String(code||'').trim().toUpperCase(); const g=await S.getDoc(S.ref('games',code)); if(!g.exists()) throw new Error('no auction with this code');
+  S.setGame(code);
+  try{ const [ts,sl,mem]=await Promise.all([S.getDocs(S.col('teams')),S.getDocs(S.col('pickerSlots')),S.getDoc(S.ref('members',me.id))]), md=mem.exists()?mem.data():null;
+    return {code,name:g.data().name,taken:ts.docs.map(d=>d.data().franchiseId),mine:md?(md.teamId||null):null,takenSlots:sl.docs.map(d=>d.id),mineSlot:md&&md.slot?String(md.slot):null}; }
+  finally{ S.setGame(null); }
 }
 async function createGame(name,code){
   name=String(name||'').trim(); if(name.length<3) throw new Error('give the auction a name'); code=String(code||'').trim().toUpperCase();
@@ -40,6 +48,7 @@ async function createGame(name,code){
 }
 function startGame(){
   unsubs.forEach(u=>u());unsubs=[]; tab=FIRST[me.role];
+  unsubs.push(S.onSnapshot(S.ref('games',me.game),s=>{ const g=s.data(); if(g&&me.role!=='admin'&&(g.epoch||0)!==me.epoch){ stopGame(); me.game=null; saveSession(me); if(api.onKick) api.onKick(); } }));
   unsubs.push(S.onSnapshot(S.ref('auctions','current'),s=>{A=s.data()||{status:'idle'};live()}));
   unsubs.push(S.onSnapshot(S.col('teams'),s=>{T=s.docs.map(d=>d.data());live()}));
   view();
@@ -47,13 +56,17 @@ function startGame(){
 function stopGame(){ unsubs.forEach(u=>u());unsubs=[]; S.setGame(null); A={status:'idle'}; T=[]; }
 // the React shell (main.js) talks to the auction logic only through this object
 export const api={
-  async init(){ await S.ping(); ensureFranchises().catch(()=>{}); return me; },
+  async init(){ await S.ping(); me=mkMe(await authReady(),session()); if(me) ensureFranchises().catch(()=>{}); return me; },
   me:()=>me,
-  async login(role,who,pw){ me=await login(role,who,pw); return me; },
-  logout(){ stopGame(); logout(); me=null; },
+  async signUp(name,email,pw){ me=mkMe(await signUp(name,email,pw),null); ensureFranchises().catch(()=>{}); return me; },
+  async signIn(email,pw){ me=mkMe(await signIn(email,pw),null); ensureFranchises().catch(()=>{}); return me; },
+  async google(){ me=mkMe(await signInGoogle(),null); ensureFranchises().catch(()=>{}); return me; },
+  reset:email=>resetPassword(email),
+  setRole(r){ stopGame(); me.role=r; me.game=null; me.fid=null; me.teamId=null; saveSession(me); },
+  async logout(){ stopGame(); me=null; await signOutUser(); },
   leave(){ stopGame(); if(me){me.game=null;saveSession(me);} },
   games:async()=>(await S.getDocs(S.query(S.col('games'),S.where('adminId','==',me.id)))).docs.map(d=>d.data()).sort((a,b)=>b.createdAt-a.createdAt),
-  createGame, join:joinGame, enter:enterGame, start:startGame, stop:stopGame,
+  createGame, lookup, join:joinGame, enter:enterGame, start:startGame, stop:stopGame,
   tab:t=>{tab=t;view()}, tabs:()=>TABS[me.role]
 };
 export {toast,go};
@@ -62,10 +75,13 @@ const live=()=>{ if(!['auction','bid','draw','participants'].includes(tab)) retu
   view(); const w=$('#v'); if(!w) return; Object.entries(keep).forEach(([id,val])=>{ const e=w.querySelector('#'+id); if(e&&val) e.value=val; }); if(fid){ const e=w.querySelector('#'+fid); if(e){ e.focus(); try{ e.setSelectionRange(ss,ss) }catch{} } } };
 const view=()=>({participants,players,sets,retention,squads,stats,settings,reset,auction,results,draw,bid}[tab]||(()=>{}))();
 const V=h=>{const el=$('#v'); if(el) el.innerHTML=h};
+// firestore batches: each write makes the rules look up the game doc, and rules allow only ~20 such lookups per batch, so chunks are small
+const runBatch=async ops=>{ const N=18, chunks=[]; for(let i=0;i<ops.length;i+=N) chunks.push(ops.slice(i,i+N));
+  for(let i=0;i<chunks.length;i+=4) await Promise.all(chunks.slice(i,i+4).map(async c=>{ const b=S.writeBatch(S.db); c.forEach(f=>f(b)); await b.commit(); })); };
 async function participants(){
-  const fr=(await S.getDocs(S.col('franchises'))).docs.map(d=>d.data()), gd=(await S.getDoc(S.ref('games',me.game))).data()||{};
+  const fr=(await S.getDocs(S.col('franchises'))).docs.map(d=>d.data()), gd=(await S.getDoc(S.ref('games',me.game))).data()||{}, pk=(await S.getDocs(S.col('pickerSlots'))).docs.map(d=>({slot:d.id,name:d.data().name})).sort((a,b)=>a.slot-b.slot);
   V(`<h2>${esc(me.gameName)}</h2><div class=card><p>share this code with the team managers and the picker:</p><h1 class=code>${esc(me.game)}</h1>
-  <p>team managers: sign up as "team manager", enter the code, choose a franchise. picker: sign up as "player picker" and enter the same code.</p><p>picker: <b>${esc(gd.pickerName||'not joined yet')}</b></p></div>
+  <p>team managers: sign up as "team manager", enter the code, choose a franchise. picker: sign up as "player picker" and enter the same code.</p><p>pickers (seats 1-10): <b>${esc(pk.map(x=>x.slot+' '+x.name).join(' · ')||'none joined yet')}</b></p></div>
   <h3>teams joined (${T.length}/10)</h3><div class=grid>${T.map(t=>{const f=fr.find(x=>x.id===t.franchiseId)||{colors:['#555','#fff'],short:t.franchiseId,name:t.franchiseId};return `<div class=card>${badge(f)}<b>${esc(f.name)}</b><p>${esc(t.name)}</p><p>Purse ${E.fmt(t.purse)}</p><button class=sm data-rm=${t.franchiseId}>Remove</button></div>`}).join('')||'<p>no teams yet</p>'}</div>`);
   document.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>go(async()=>{
     if(A.status!=='idle'||T.some(t=>(t.squad||[]).length)) throw new Error('auction already started');
@@ -73,19 +89,19 @@ async function participants(){
 }
 function reset(){
   V(`<h2>New Mega Auction</h2><div class=card><p>Puts <b>every player back in the pool</b> (available, no team, no price) and clears every team's squad, retentions, spending and purse, all bids and the auction history. Franchises, settings, player records and logins are kept.</p>
-  <label><input type=checkbox id=ck style="width:auto;display:inline"> Also delete all participants, their franchise assignments and their logins</label>
+  <p class=bad>This is a total reset: every player goes back to the pool, all teams, retentions, history and picker seats are deleted, and every team manager and picker is logged out of this auction and must join again. Settings and sets are kept.</p>
   <input id=cf placeholder="Type RESET to confirm"><button id=rs>Reset for new mega auction</button></div>
   <div class=card><p>Tip: use Players → <b>Load capped + uncapped pool (500 players)</b> first if the pool is empty. Players already in the database are never overwritten.</p></div>`);
   $('#rs').onclick=()=>go(async()=>{
     if($('#cf').value!=='RESET') throw new Error('Type RESET to confirm'); if(A.status==='live') throw new Error('A player is on the block. Settle SOLD/UNSOLD first');
-    const fresh=$('#ck').checked, ops=[];
+    const fresh=true, ops=[];
     (await S.getDocs(S.col('players'))).docs.forEach(d=>{const p=d.data(); if(p.status!=='available'||p.soldTo||p.price) ops.push(b=>b.update(d.ref,{status:'available',soldTo:null,price:null}))});
     for(const c of ['auctionHistory','retentions','bids','rtmRights']) (await S.getDocs(S.col(c))).docs.forEach(d=>ops.push(b=>b.delete(d.ref)));
     (await S.getDocs(S.col('teams'))).docs.forEach(d=>ops.push(b=>fresh?b.delete(d.ref):b.update(d.ref,{initialPurse:cfg.purse,purse:cfg.purse,retentionSpend:0,spent:0,squad:[],overseas:0,prices:[],retained:[],retCosts:[],rtmLeft:cfg.rtmCount,rtmUsed:0})));
-    if(fresh){ (await S.getDocs(S.col('participants'))).docs.forEach(d=>ops.push(b=>b.delete(d.ref))); (await S.getDocs(S.col('members'))).docs.forEach(d=>{ if(d.data().role==='participant') ops.push(b=>b.delete(d.ref)) });
-       }
+    for(const c of ['participants','members','pickerSlots']) (await S.getDocs(S.col(c))).docs.forEach(d=>ops.push(b=>b.delete(d.ref)));
     ops.push(b=>b.set(S.ref('auctions','current'),{status:'idle'}));
-    await runBatch(ops); cursor=null; dropCache(); toast('Reset complete: '+ops.length+' records updated'); reset(); });
+    await runBatch(ops); const gr=S.ref('games',me.game); await S.updateDoc(gr,{epoch:((await S.getDoc(gr)).data().epoch||0)+1}); me.epoch=(await S.getDoc(gr)).data().epoch;   // new epoch = everyone else is logged out of this auction
+    cursor=null; dropCache(); toast('Reset complete: '+ops.length+' records updated. teams and pickers were logged out'); reset(); });
 }
 const locked=()=>A.status!=='idle'||T.some(t=>t.spent>0);
 async function retention(){
@@ -95,11 +111,13 @@ async function retention(){
   const slab=t=>cfg.retSlabs[(t.retained||[]).length];
   V(`<h2>Retentions</h2><div class=card><p>Slab cost by slot: ${cfg.retSlabs.slice(0,cfg.maxRetention).map((c,i)=>`#${i+1} ${E.fmt(c)}`).join(' · ')}. Max ${cfg.maxRetention} per team. Retention can only be changed before the first bid is sold.</p>
   <select id=rt>${T.map(t=>`<option value=${t.franchiseId}>${esc(t.franchiseId.toUpperCase())} — ${esc(t.name)} (${(t.retained||[]).length}/${cfg.maxRetention}, next ${slab(t)==null?'n/a':E.fmt(slab(t))})</option>`).join('')}</select>
+  ${av.length?'<input id=rq placeholder="search player name" autocomplete=off>':'<p class=bad>No available players in this auction. Open the Players tab and press "Load capped + uncapped pool (500 players)" first.</p>'}
   <select id=rp>${av.map(p=>`<option value="${esc(p.id)}">${esc(p.name)} — ${esc(p.role)} · ${p.overseas?'OS':'IN'} · base ${E.fmt(p.base)}</option>`).join('')}</select><button id=ad ${av.length?'':'disabled'}>Retain player</button></div>
   <div class=grid>${T.map(t=>`<div class=card><b>${esc(t.franchiseId.toUpperCase())}</b> ${esc(t.name)}<p>Retention spend ${E.fmt(t.retentionSpend||0)} · Purse ${E.fmt(t.purse)}</p>
   ${ret.filter(p=>p.soldTo===t.franchiseId).map(p=>`<p>${esc(p.name)} — ${E.fmt(p.price)} <button class=sm data-un="${esc(p.id)}">Undo</button></p>`).join('')||'<p>None retained</p>'}</div>`).join('')}</div>`);
+  if($('#rq')) $('#rq').oninput=e=>{ const q=e.target.value.trim().toLowerCase(); $('#rp').innerHTML=av.filter(p=>!q||p.name.toLowerCase().includes(q)).map(p=>`<option value="${esc(p.id)}">${esc(p.name)} — ${esc(p.role)} · ${p.overseas?'OS':'IN'} · base ${E.fmt(p.base)}</option>`).join(''); };
   $('#ad').onclick=()=>go(async()=>{
-    if(locked()) throw new Error('Auction already started'); const tid=$('#rt').value,pid=$('#rp').value;
+    if(locked()) throw new Error('Auction already started'); const tid=$('#rt').value,pid=$('#rp').value; if(!pid) throw new Error('Pick a player');
     await S.runTransaction(S.db,async tx=>{
       const tr=S.ref('teams',tid),pr=S.ref('players',pid),t=(await tx.get(tr)).data(),p=(await tx.get(pr)).data();
       if(p.status!=='available') throw new Error('Player is not available');
@@ -127,13 +145,13 @@ async function squads(){
   const ps=(await S.getDocs(S.query(S.col('players'),S.where('status','in',['sold','retained'])))).docs.map(d=>d.data());
   V(`<h2>Team squads</h2>`+(T.length?'':'<div class=card>No teams yet.</div>')+T.map(t=>{
     const mine=ps.filter(p=>p.soldTo===t.franchiseId).sort((a,b)=>b.price-a.price), st=E.stats(mine.map(p=>p.price));
-    return `<div class=card><h3>${esc(t.franchiseId.toUpperCase())} — ${esc(t.name)}${me.teamId===t.franchiseId?' (you)':''}</h3>
+    return `<div class=card><h3>${cr(t.franchiseId,36)} ${esc(t.franchiseId.toUpperCase())} — ${esc(t.name)}${me.teamId===t.franchiseId?' (you)':''}</h3>
     <p>Initial ${E.fmt(t.initialPurse)} · Retention ${E.fmt(t.retentionSpend||0)} · Auction ${E.fmt(t.spent)} · <b>Remaining ${E.fmt(t.purse)}</b></p>
     <p>Squad ${t.squad.length}/${cfg.maxSquad} (min ${cfg.minSquad}) · Indian ${t.squad.length-t.overseas} · Overseas ${t.overseas}/${cfg.maxOverseas} · Avg ${E.fmt(Math.round(st.avg))}</p>
     <table><tr><th>Player<th>Role<th>Type<th>Price<th>How</tr>${mine.map(p=>`<tr><td>${faceHTML(p,30)} ${esc(p.name)}<td>${esc(p.role)}<td>${p.overseas?'OS':'IN'}<td>${E.fmt(p.price)}<td>${p.status==='retained'?'Retained':'Auction'}</tr>`).join('')||'<tr><td colspan=5>No players yet</tr>'}</table></div>`}).join(''));
 }
 function settings(){
-  const f=[['name','Auction name','text'],['purse','Starting purse (lakhs)'],['minSquad','Min squad'],['maxSquad','Max squad'],['maxOverseas','Max overseas'],['timer','Bid timer (seconds)'],['minBase','Min base price (lakhs)'],['maxRetention','Retention slots'],['retSlabs','Retention slab costs, lakhs, comma-separated','text'],['rules','Rule set label (custom / official-style)','text'],['rtmEnabled','RTM enabled','bool'],['rtmCount','RTM rights per team'],['allowRedraw','Allow Admin redraw','bool'],['allowManual','Allow Admin manual player pick','bool'],['allowBids','Participants can bid','bool'],['incs','Bid increments as below:step in lakhs, e.g. 100:5,200:10,500:20,99999:25','text']];
+  const f=[['name','Auction name','text'],['purse','Starting purse (lakhs)'],['minSquad','Min squad'],['maxSquad','Max squad'],['maxOverseas','Max overseas'],['timer','Bid timer (seconds)'],['minBase','Min base price (lakhs)'],['maxRetention','Retention slots'],['retSlabs','Retention slab costs, lakhs, comma-separated','text'],['rules','Rule set label (custom / official-style)','text'],['rtmEnabled','RTM enabled','bool'],['rtmCount','RTM rights per team'],['allowRedraw','Allow Admin redraw','bool'],['allowManual','Allow Admin manual player pick','bool'],['allowBids','Participants can bid','bool'],['incs','Bid increments as below:step in lakhs, e.g. 100:5,200:10,500:20,99999:25','text'],['quick','Quick-bid buttons in lakhs, e.g. 300,500,800,1000 = 3, 5, 8, 10 Cr (blank = none)','text']];
   V(`<h2>Settings</h2><div class=card><p>Rules are locked once the auction starts. 9 overseas is a custom simulator rule; official IPL is generally 8. Prices are in lakhs (100 = 1 Cr).</p>
   ${f.map(([k,l,ty])=>ty==='bool'?`<label>${l}<select id=s_${k}><option value=1 ${cfg[k]!==false?'selected':''}>Yes</option><option value=0 ${cfg[k]===false?'selected':''}>No</option></select></label>`:`<label>${l}<input id=s_${k} ${ty==='text'?'':'type=number'} value="${esc(Array.isArray(cfg[k])?cfg[k].join(','):cfg[k])}"></label>`).join('')}<button id=sv>Save settings</button></div>`);
   $('#sv').onclick=()=>go(async()=>{
@@ -265,13 +283,13 @@ async function draw(){
 }
 setInterval(()=>{const e=$('#tm'); if(!e) return; e.textContent=A.status==='paused'?'Paused':A.status==='rtm'?'':A.endsAt?Math.max(0,Math.ceil((A.endsAt-Date.now())/1000))+'s':''},500);
 const panel=()=>{const p=A.player; if(!p||!['live','paused','rtm'].includes(A.status)) return '<div class=card>Waiting for the Player Picker to draw…</div>';
-  const banner=A.status==='paused'?'<p class=bad>⏸ AUCTION PAUSED</p>':A.status==='rtm'?`<p class=bad>⚡ RTM: ${esc((A.rtmTeam||'').toUpperCase())} may match ${E.fmt(A.bid)}</p>`:'';
-  return `<div class=pcard><div class=pic>${faceHTML(p,150)}</div><h2>${esc(p.name)}</h2><p>${esc(p.role)} · ${esc(p.nationality)} · ${p.capped?'Capped':'Uncapped'} · Base ${E.fmt(p.base)}${p.prevTeam?' · Previous team '+esc(p.prevTeam.toUpperCase()):''}</p>${banner}
-  <h1>${A.bid?E.fmt(A.bid):'No bids'}</h1><p>${esc(A.bidTeam||'')} ${esc(A.bidder||'')}</p><h3 id=tm></h3><ul>${(A.log||[]).slice(-6).reverse().map(l=>`<li>${esc(l)}</li>`).join('')}</ul></div>`};
+  const banner=A.status==='paused'?'<p class=bad>⏸ AUCTION PAUSED</p>':A.status==='rtm'?`<p class=bad>⚡ RTM: ${cr(A.rtmTeam,26)} ${esc((A.rtmTeam||'').toUpperCase())} may match ${E.fmt(A.bid)}</p>`:'';
+  return `<div class=pcard><div class=pic>${faceHTML(p,150)}</div><h2>${esc(p.name)}</h2><p>${esc(p.role)} · ${esc(p.nationality)} · ${p.capped?'Capped':'Uncapped'} · Base ${E.fmt(p.base)}${p.prevTeam?' · Previous team '+cr(p.prevTeam,22)+esc(p.prevTeam.toUpperCase()):''}</p>${banner}
+  <h1>${A.bid?E.fmt(A.bid):'No bids'}</h1><p>${cr(A.bidTeam,36)} ${esc(A.bidTeam||'')} ${esc(A.bidder||'')}</p><h3 id=tm></h3><ul>${(A.log||[]).slice(-6).reverse().map(l=>`<li>${esc(l)}</li>`).join('')}</ul></div>`};
 const AR=()=>S.ref('auctions','current');
 const liveOrPaused=d=>['live','paused'].includes(d.status);
 const {sold,unsold,rtmDecide,pauseResume,rejectBid,redraw,manualPick,placeBid}=ops;
-const rtmBox=()=>{const t=T.find(x=>x.franchiseId===A.rtmTeam); return `<div class=card><b>RTM decision</b><p>${esc((A.rtmTeam||'').toUpperCase())}${t?' ('+esc(t.name)+')':''} can match ${E.fmt(A.bid)} to take the player. Current high bidder: ${esc((A.bidTeam||'').toUpperCase())}. RTM rights left: ${t?(t.rtmLeft??cfg.rtmCount):'?'}</p><button id=rtmy>ACCEPT RTM (match ${E.fmt(A.bid)})</button><button id=rtmn>DECLINE RTM</button></div>`};
+const rtmBox=()=>{const t=T.find(x=>x.franchiseId===A.rtmTeam); return `<div class=card><b>RTM decision</b><p>${cr(A.rtmTeam,26)} ${esc((A.rtmTeam||'').toUpperCase())}${t?' ('+esc(t.name)+')':''} can match ${E.fmt(A.bid)} to take the player. Current high bidder: ${esc((A.bidTeam||'').toUpperCase())}. RTM rights left: ${t?(t.rtmLeft??cfg.rtmCount):'?'}</p><button id=rtmy>ACCEPT RTM (match ${E.fmt(A.bid)})</button><button id=rtmn>DECLINE RTM</button></div>`};
 const bindRtm=()=>{ if($('#rtmy')){ $('#rtmy').onclick=()=>go(()=>rtmDecide(true)); $('#rtmn').onclick=()=>go(()=>rtmDecide(false)); } };
 function auction(){
   const lv=liveOrPaused(A);
@@ -280,7 +298,7 @@ function auction(){
   <button id=rj ${lv&&A.bid?'':'disabled'}>REJECT LAST BID</button>${cfg.allowRedraw===false?'':`<button id=rd ${lv&&!A.bid?'':'disabled'}>REDRAW (return player)</button>`}
   <button id=end ${A.status==='idle'?'':'disabled'}>${A.closed?'REOPEN AUCTION':'END AUCTION'}</button></div>
   ${cfg.allowManual!==false&&A.status==='idle'&&!A.closed?`<div class=card><input id=mn placeholder="Manual pick: full player name" autocomplete=off><small id=mh></small><button id=mp>Put on the block</button></div>`:''}
-  <div class=grid>${T.map(t=>`<div class=card><b>${esc(t.franchiseId.toUpperCase())}</b> ${esc(t.name)}<p>${E.fmt(t.purse)} · ${t.squad.length}/${cfg.maxSquad} · OS ${t.overseas} · RTM ${t.rtmLeft??cfg.rtmCount}</p></div>`).join('')}</div>`);
+  <div class=grid>${T.map(t=>`<div class=card>${cr(t.franchiseId,28)} <b>${esc(t.franchiseId.toUpperCase())}</b> ${esc(t.name)}<p>${E.fmt(t.purse)} · ${t.squad.length}/${cfg.maxSquad} · OS ${t.overseas} · RTM ${t.rtmLeft??cfg.rtmCount}</p></div>`).join('')}</div>`);
   $('#sold').onclick=()=>go(sold); $('#uns').onclick=()=>go(unsold); $('#ps').onclick=()=>go(pauseResume); $('#rj').onclick=()=>go(rejectBid);
   if($('#rd')) $('#rd').onclick=()=>go(redraw);
   $('#end').onclick=()=>go(async()=>{ if(!A.closed&&!confirm('End the auction? No more players can be drawn until you reopen it.')) return; await ops.toggleEnd(); });
@@ -292,9 +310,11 @@ function auction(){
 function bid(){
   const t=T.find(x=>x.franchiseId===me.teamId); if(!t) return V('<div class=card>No team assigned</div>');
   const p=A.player, nb=p?E.nextBid(A.bid,p.base,!!A.bid,cfg.incs):0;
-  V(`<h2>${esc(t.franchiseId.toUpperCase())} — ${esc(t.name)}</h2><p>Purse ${E.fmt(t.purse)} · Max bid ${E.fmt(E.maxAffordable(t,cfg))} · Squad ${t.squad.length} · OS ${t.overseas} · RTM left ${t.rtmLeft??cfg.rtmCount}</p>${panel()}
+  V(`<h2>${cr(t.franchiseId,44)} ${esc(t.franchiseId.toUpperCase())} — ${esc(t.name)}</h2><p>Purse ${E.fmt(t.purse)} · Max bid ${E.fmt(E.maxAffordable(t,cfg))} · Squad ${t.squad.length} · OS ${t.overseas} · RTM left ${t.rtmLeft??cfg.rtmCount}</p>${panel()}
   ${A.status==='rtm'&&A.rtmTeam===t.franchiseId?rtmBox():''}
-  <button id=b ${A.status!=='live'||A.bidTeam===t.franchiseId||cfg.allowBids===false?'disabled':''}>BID ${p?E.fmt(nb):''}</button>`);
+  <button id=b ${A.status!=='live'||A.bidTeam===t.franchiseId||cfg.allowBids===false?'disabled':''}>BID ${p?E.fmt(nb):''}</button>
+  <div class=quick>${E.quickList(cfg.quick).filter(q=>p&&q>nb).map(q=>`<button class=sm data-q=${q} ${A.status!=='live'||A.bidTeam===t.franchiseId||cfg.allowBids===false?'disabled':''}>${E.fmt(q)}</button>`).join('')}</div>`);
+  document.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>go(()=>placeBid(me.teamId,me.name,+b.dataset.q)));
   bindRtm();
   $('#b').onclick=()=>go(()=>placeBid(me.teamId,me.name));
 }

@@ -1,7 +1,8 @@
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import * as F from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import {firebaseConfig} from "./firebase-config.js";
-export const db = F.getFirestore(initializeApp(firebaseConfig));
+export const app = initializeApp(firebaseConfig);
+export const db = F.getFirestore(app);
 export const {collection,doc,getDoc,getDocs,setDoc,updateDoc,deleteDoc,onSnapshot,runTransaction,writeBatch,query,where,orderBy,limit,startAfter} = F;
 // users, franchises, games are global; everything else lives under games/{code}/ so many auctions can run at once.
 const GLOBAL=new Set(['users','franchises','games','_health']);

@@ -33,7 +33,7 @@ export async function ensureFranchises(){ for(const f of FRANCHISES){ const r=re
 // creates a new auction (game) with its own settings and state
 export async function initGame(code,name,adminId,adminName){
   setGame(code);
+  await setDoc(ref('games',code),{code,name,adminId,adminName,epoch:0,createdAt:Date.now()});   // first: rules read adminId from this doc
   await setDoc(ref('auctionSettings','main'),{...DEFAULTS,name});
   await setDoc(ref('auctions','current'),{status:'idle'});
-  await setDoc(ref('games',code),{code,name,adminId,adminName,picker:null,pickerName:null,createdAt:Date.now()});
 }

@@ -1,22 +1,49 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{db}/documents {
-    // LIMITATION: there is no Firebase Auth, so rules cannot know WHO is calling. They only enforce data SHAPE and invariants
-    // (non-negative purse, squad cap, accounts cannot be edited or deleted from the app). Roles are enforced in the browser only. See README.
-    match /franchises/{f} { allow read, write: if true; }
+    // Needs Firebase Authentication (email/password + google) switched on. Rules know WHO is signed in (request.auth.uid) and check:
+    //  - admin = games/{g}.adminId, picker = a members doc with role 'picker' (seats 1-10 in pickerSlots), team managers = other members docs.
+    // They still cannot check auction MATH (bids, prices): that runs in the browser inside transactions. See README.
+    // UNTESTED: these rules were written without running the Firestore emulator. Try them in the console Rules Playground first.
+    function signedIn() { return request.auth != null; }
+    function game(g) { return get(/databases/$(db)/documents/games/$(g)).data; }
+    function isAdmin(g) { return signedIn() && game(g).adminId == request.auth.uid; }
+    function isPicker(g) { return signedIn() && get(/databases/$(db)/documents/games/$(g)/members/$(request.auth.uid)).data.role == 'picker'; }
+    function isMember(g) { return signedIn() && exists(/databases/$(db)/documents/games/$(g)/members/$(request.auth.uid)); }
+
     match /_health/{h} { allow read, write: if true; }
+    match /franchises/{f} { allow read: if true; allow write: if signedIn(); }
+
     match /games/{g} {
-      allow read, create, update: if true;
+      allow read: if signedIn();
+      allow create: if signedIn() && request.resource.data.adminId == request.auth.uid;
+      allow update: if isAdmin(g);
       allow delete: if false;
+
       match /teams/{t} {
-        allow read: if true;
-        allow create, delete: if true;
-        allow update: if request.resource.data.purse >= 0 && request.resource.data.squad.size() <= 25
+        allow read: if signedIn();
+        allow create: if isAdmin(g) || (signedIn() && request.resource.data.participant == request.auth.uid);
+        allow update: if isAdmin(g) && request.resource.data.purse >= 0 && request.resource.data.squad.size() <= 25
                       && request.resource.data.initialPurse >= request.resource.data.retentionSpend + request.resource.data.spent;
+        allow delete: if isAdmin(g);
       }
-      match /players/{p} { allow read: if true; allow create, update: if request.resource.data.name is string && request.resource.data.base is number; allow delete: if true; }
-      match /auctionHistory/{h} { allow read, create, delete: if true; allow update: if false; }
-      match /{c}/{d} { allow read, write: if c in ['participants','members','auctionSets','auctions','auctionSettings','bids','retentions','rtmRights']; }
+      match /players/{p} {
+        allow read: if signedIn();
+        allow create, delete: if isAdmin(g);
+        allow update: if (isAdmin(g) || isPicker(g)) && request.resource.data.name is string && request.resource.data.base is number;
+      }
+      match /auctionHistory/{h} {
+        allow read: if signedIn();
+        allow create, delete: if isAdmin(g);
+        allow update: if false;
+      }
+      match /auctions/{d} { allow read: if signedIn(); allow write: if isAdmin(g) || isPicker(g) || isMember(g); }
+      match /bids/{d} { allow read: if signedIn(); allow write: if isAdmin(g) || isMember(g); }
+      match /members/{u} { allow read: if signedIn(); allow create: if isAdmin(g) || (signedIn() && request.auth.uid == u); allow update, delete: if isAdmin(g); }
+      // picker seats 1-10: anyone signed in may take a free one for themself; only the admin frees them (reset)
+      match /pickerSlots/{n} { allow read: if signedIn(); allow create: if signedIn() && request.resource.data.uid == request.auth.uid && n in ['1','2','3','4','5','6','7','8','9','10']; allow update: if false; allow delete: if isAdmin(g); }
+      match /participants/{u} { allow read: if signedIn(); allow create: if isAdmin(g) || (signedIn() && request.auth.uid == u); allow update, delete: if isAdmin(g); }
+      match /{c}/{d} { allow read: if signedIn() && c in ['auctionSets','auctionSettings','retentions','rtmRights']; allow write: if isAdmin(g) && c in ['auctionSets','auctionSettings','retentions','rtmRights']; }
     }
   }
 }

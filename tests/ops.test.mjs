@@ -16,11 +16,11 @@ async function world({cfg:over={},players,teams=['csk','mi','rcb']}={}){
 const au=async S=>(await S.getDoc(S.ref('auctions','current'))).data(), P=async(S,id)=>(await S.getDoc(S.ref('players',id))).data(), T=async(S,id)=>(await S.getDoc(S.ref('teams',id))).data(), H=async(S,id)=>(await S.getDoc(S.ref('auctionHistory',id))).data();
 const rej=(p,re)=>assert.rejects(p,re);
 
-test('bid increments: 10 L to 5 Cr, 25 L to 10 Cr, 30 L after',()=>{
-  assert.equal(E.DEFAULTS.incs,'500:10,1000:25,99999:30');
+test('bid increments: 10 L to 5 Cr, 25 L to 10 Cr, 50 L after',()=>{
+  assert.equal(E.DEFAULTS.incs,'500:10,1000:25,99999:50');
   const inc=c=>E.increment(c,E.DEFAULTS.incs);
-  assert.deepEqual([30,200,490].map(inc),[10,10,10]); assert.deepEqual([500,750,990].map(inc),[25,25,25]); assert.deepEqual([1000,1500,2500].map(inc),[30,30,30]);
-  assert.equal(E.nextBid(0,30,false,E.DEFAULTS.incs),30); assert.equal(E.nextBid(490,30,true,E.DEFAULTS.incs),500); assert.equal(E.nextBid(500,30,true,E.DEFAULTS.incs),525); assert.equal(E.nextBid(990,30,true,E.DEFAULTS.incs),1015); assert.equal(E.nextBid(1000,30,true,E.DEFAULTS.incs),1030);
+  assert.deepEqual([30,200,490].map(inc),[10,10,10]); assert.deepEqual([500,750,990].map(inc),[25,25,25]); assert.deepEqual([1000,1500,2500].map(inc),[50,50,50]);
+  assert.equal(E.nextBid(0,30,false,E.DEFAULTS.incs),30); assert.equal(E.nextBid(490,30,true,E.DEFAULTS.incs),500); assert.equal(E.nextBid(500,30,true,E.DEFAULTS.incs),525); assert.equal(E.nextBid(990,30,true,E.DEFAULTS.incs),1015); assert.equal(E.nextBid(1000,30,true,E.DEFAULTS.incs),1050);
 });
 test('fake firestore: rejects undefined and read-after-write',async()=>{
   const S=createService(); S.setGame('X'); await rej(S.setDoc(S.ref('players','a'),{x:undefined}),/undefined/);
@@ -112,4 +112,24 @@ test('a full round: totals add up',async()=>{
   for(const [team,sell] of [['csk',1],['mi',1],['rcb',0]]){ await ops.drawNext(); if(sell){ await ops.placeBid(team,team); await ops.sold(); } else await ops.unsold(); }
   const ts=await Promise.all(['csk','mi','rcb'].map(t=>T(S,t))); for(const t of ts){ assert.equal(t.purse,t.initialPurse-t.retentionSpend-t.spent); spent+=t.spent; }
   const hist=(await S.getDocs(S.col('auctionHistory'))).docs.map(d=>d.data()); assert.equal(hist.length,3); assert.equal(hist.filter(h=>h.team).reduce((a,h)=>a+h.price,0),spent); assert.equal(hist.filter(h=>!h.team).length,1);
+});
+
+test('joinPicker: seats 1-10, one winner per seat, one seat per person, bad seat refused',async()=>{
+  const {S,ops}=await world(); const u=id=>({id,name:id}), mem=async id=>(await S.getDoc(S.ref('members',id))).data(), slot=async n=>(await S.getDoc(S.ref('pickerSlots',String(n)))).exists();
+  const r=await Promise.allSettled([ops.joinPicker(3,u('a')),ops.joinPicker(3,u('b'))]);
+  assert.equal(r.filter(x=>x.status==='fulfilled').length,1); assert.equal(r.filter(x=>x.status==='rejected').length,1);
+  await ops.joinPicker(4,u('c')); assert.equal((await mem('c')).slot,4);
+  await ops.joinPicker(7,u('c'));                       // already seated: no second seat
+  assert.equal((await mem('c')).slot,4); assert.equal(await slot(7),false);
+  await rej(ops.joinPicker(11,u('d')),/1 to 10/); await rej(ops.joinPicker(0,u('d')),/1 to 10/);
+});
+
+test('quick bid: jump to 3/5/8/10 Cr only when at least the next step and listed',async()=>{
+  assert.deepEqual(E.quickList('300,500,800,1000'),[300,500,800,1000]); assert.deepEqual(E.quickList(''),[]);
+  const {S,ops}=await world(); await ops.drawNext();
+  await ops.placeBid('csk','x',500); assert.equal((await au(S)).bid,500); assert.equal((await au(S)).bidTeam,'csk');
+  await rej(ops.placeBid('mi','y',300),/at least/);          // below the next normal bid
+  await rej(ops.placeBid('mi','y',555),/Not a quick-bid amount/);
+  await ops.placeBid('mi','y',800); assert.equal((await au(S)).bid,800);
+  await ops.placeBid('csk','x'); assert.equal((await au(S)).bid,825);   // normal 25 L step continues after a jump (800 is below 10 Cr)
 });

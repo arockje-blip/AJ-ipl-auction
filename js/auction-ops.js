@@ -26,6 +26,16 @@ export function makeOps({S,cfg}){
       tx.set(S.ref('teams',fid),{franchiseId:fid,participant:user.id,name:user.name,initialPurse:c.purse,retentionSpend:0,spent:0,purse:c.purse,squad:[],overseas:0,prices:[],retained:[],retCosts:[],rtmLeft:c.rtmCount,rtmUsed:0});
       tx.set(S.ref('participants',user.id),{name:user.name,franchiseId:fid}); tx.set(S.ref('members',user.id),{role:'participant',teamId:fid,name:user.name}); });
   }
+  // picker seats 1-10 per auction, first come first served, no password
+  async function joinPicker(slot,user){
+    const n=Number(slot); if(!Number.isInteger(n)||n<1||n>10) throw new Error('pick a slot from 1 to 10');
+    await S.runTransaction(S.db,async tx=>{
+      const sl=await tx.get(S.ref('pickerSlots',String(n))), m=await tx.get(S.ref('members',user.id));
+      if(m.exists()) return;
+      if(sl.exists()) throw new Error('picker slot '+n+' is already taken');
+      tx.set(S.ref('pickerSlots',String(n)),{uid:user.id,name:user.name,at:Date.now()});
+      tx.set(S.ref('members',user.id),{role:'picker',slot:n,name:user.name}); });
+  }
   async function startPlayer(pid){
     await S.runTransaction(S.db,async tx=>{
       const a=(await tx.get(AR())).data()||{status:'idle'}, pl=await tx.get(S.ref('players',pid));
@@ -79,12 +89,15 @@ export function makeOps({S,cfg}){
     const d=p.data(); if(!(d.status==='available'||(d.status==='unsold'&&!d.reoffered))) throw new Error(d.name+' is '+d.status);
     await startPlayer(id); }
   const toggleEnd=()=>S.runTransaction(S.db,async tx=>{ const d=(await tx.get(AR())).data(); if(d.status!=='idle') throw new Error('Finish the current player first'); tx.update(AR(),{closed:!d.closed}); });
-  const placeBid=(teamId,bidder)=>S.runTransaction(S.db,async tx=>{
+  // jump = optional exact amount in lakhs (quick-bid). it must be at least the normal next bid.
+  const placeBid=(teamId,bidder,jump)=>S.runTransaction(S.db,async tx=>{
     const c=cfg(), a=(await tx.get(AR())).data(), tm=(await tx.get(S.ref('teams',teamId))).data();
     if(!tm) throw new Error('No team assigned'); if(c.allowBids===false) throw new Error('Bidding is switched off');
     if(a.status!=='live') throw new Error(a.status==='paused'?'Auction is paused':'Not live');
     if(a.endsAt<Date.now()) throw new Error('Timer ended'); if(a.bidTeam===teamId) throw new Error('You lead');
-    const amt=E.nextBid(a.bid,a.player.base,!!a.bid,c.incs), err=E.bidError(tm,a.player,amt,c); if(err) throw new Error(err);
+    const nb=E.nextBid(a.bid,a.player.base,!!a.bid,c.incs); let amt=nb;
+    if(jump!=null){ amt=Math.round(+jump); if(!(amt>=nb)) throw new Error('Quick bid must be at least '+E.fmt(nb)); if(!E.quickList(c.quick).includes(amt)) throw new Error('Not a quick-bid amount'); }
+    const err=E.bidError(tm,a.player,amt,c); if(err) throw new Error(err);
     tx.update(AR(),{bid:amt,bidTeam:teamId,bidder,endsAt:Date.now()+c.timer*1000,log:[...a.log,`${teamId.toUpperCase()} ${E.fmt(amt)}`],hist:[...(a.hist||[]),{team:teamId,bidder,amt}]}); });
-  return {joinTeam,startPlayer,drawNext,sold,unsold,rtmDecide,pauseResume,rejectBid,redraw,manualPick,toggleEnd,placeBid};
+  return {joinTeam,joinPicker,startPlayer,drawNext,sold,unsold,rtmDecide,pauseResume,rejectBid,redraw,manualPick,toggleEnd,placeBid};
 }
