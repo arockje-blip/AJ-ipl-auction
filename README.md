@@ -44,7 +44,9 @@ index.html            page shell (React mounts into #root)
 photos/  logos/       optional player photos and team logos (see their README)
 tools/                photo-names.mjs (make-account.mjs is a leftover from the old login and is unused)
 css/style.css
-js/app.js             auction logic + the admin/picker/team screens (exposed to React through `api`)
+js/app.js             auction logic + the screens not yet ported (exposed to React through `api`, `api.ctx`)
+js/views.js           react views: participants, sets, squads, stats, results, settings, reset (render-tested in node only)
+tests/                ops.test.mjs (`node --test tests/ops.test.mjs`); views/ (`cd tests/views && npm i && npm test`)
 js/auth.js            firebase authentication (sign up, login, google). js/accounts.js is the old predefined login and is unused: delete it if you like
 js/auctionEngine.js   purse / bid maths
 js/firebase-service.js, firebase-config.js, database-setup.js
@@ -67,7 +69,7 @@ Push to GitHub > Vercel > Add New Project > import the repo > Framework: **Other
 Server-side validation, mail verification, charts beyond the statistics bars.
 
 ## UI
-React 18 (loaded from a cdn, no build step) with a liquid-glass theme: animated gooey background, glass panels, morphing role cards, liquid buttons. The admin, picker and team screens are still the earlier vanilla views, rendered inside the React shell.
+React 18 (loaded from a cdn, no build step) with a liquid-glass theme: animated gooey background, glass panels, morphing role cards, liquid buttons. Ported to react so far: participants, sets, squads, stats, results, settings, reset. Still the earlier vanilla views: players, retention, auction, draw, bid. Add `?vanilla=1` to the url to switch the ported ones back to the old views while they are being tested.
 
 ## Pictures
 Teams: generated crests in team colours (or `logos/<team>.png`). Players: `photos/<name>.jpg`, or a photo uploaded from admin > players, or a generated initials avatar. See `photos/README.md`.

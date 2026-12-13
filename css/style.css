@@ -75,3 +75,6 @@ td,th{padding:8px 10px;text-align:left;border-bottom:1px solid rgba(255,255,255,
 .tp.taken{opacity:.35;cursor:not-allowed}
 
 h2 .crest,h3 .crest,p .crest,.card .crest{vertical-align:middle;margin-right:6px}
+
+/* stats bars (react view) */
+.bar{margin:4px 0;display:flex;align-items:center;gap:8px}.bl{display:inline-block;width:90px}.bf{display:inline-block;height:14px;border-radius:7px;background:linear-gradient(90deg,#ffd27a,#f5a623);min-width:2px}

@@ -1,0 +1,21 @@
+// renders the pure react view components to html with fixture data (node, no browser). this checks the templates build and show the right numbers; it does not run firestore or the data loading.
+import test from 'node:test'; import assert from 'node:assert/strict';
+import React from 'react'; import {renderToStaticMarkup as R} from 'react-dom/server';
+import htm from 'htm';
+const V=await import('../../js/views.js'); const html=htm.bind(React.createElement);
+const cfg={maxSquad:25,minSquad:18,maxOverseas:9,purse:12000,rtmEnabled:true,retSlabs:[1800,1400],incs:'100:5,200:10',quick:'300,500',name:'x',rules:'custom',timer:30,minBase:30,maxRetention:2,rtmCount:1};
+const T=[{franchiseId:'csk',name:'amy',purse:9000,initialPurse:12000,spent:3000,retentionSpend:0,squad:['a','b'],overseas:1}];
+const ps=[{name:'Alpha One',role:'Batter',overseas:false,price:2000,soldTo:'csk',status:'sold'},{name:'Beta',role:'Spinner',overseas:true,price:1000,soldTo:'csk',status:'retained'}];
+const h=[{player:'Alpha One',team:'csk',price:2000,how:'',at:2},{player:'Gamma "G"',price:0,at:1}];
+test('squads',()=>{ const o=R(html`<${V.Squads} T=${T} ps=${ps} cfg=${cfg} me=${{teamId:'csk'}}/>`); assert.match(o,/CSK — amy \(you\)/); assert.match(o,/<b>remaining 90 Cr<\/b>/); assert.match(o,/Alpha One/); assert.match(o,/logos\/csk\.png/); assert.match(o,/photos\/alpha-one\.jpg/); assert.match(o,/retained/); });
+test('squads, no teams',()=>assert.match(R(html`<${V.Squads} T=${[]} ps=${[]} cfg=${cfg} me=${{}}/>`),/no teams yet/));
+test('results + csv',()=>{ const o=R(html`<${V.Results} h=${h}/>`); assert.match(o,/sold 1 · unsold 1/); assert.match(o,/UNSOLD/); assert.equal(V.csv(h).split('\n')[2],'"Gamma ""G""",UNSOLD,0,'); });
+test('stats',()=>{ const o=R(html`<${V.Stats} h=${h} T=${T}/>`); assert.match(o,/sold 1 · unsold 1/); assert.match(o,/width:50%/); });
+test('sets',()=>assert.match(R(html`<${V.Sets} q=${[{name:'Marquee'},{name:'Capped Batters'}]} move=${()=>{}}/>`),/Marquee.*Capped Batters/));
+test('participants',()=>{ const o=R(html`<${V.Participants} me=${{gameName:'G',game:'AB12CD'}} T=${T} fr=${[{id:'csk',name:'Chennai Super Kings'}]} pk=${[{slot:'1',name:'ravi'}]} remove=${()=>{}}/>`); assert.match(o,/AB12CD/); assert.match(o,/Chennai Super Kings/); assert.match(o,/1 ravi/); assert.match(o,/teams joined \(1\/10\)/); });
+test('settings form round trip',()=>{ const f=V.toForm(cfg); const n=V.parseForm(f); assert.equal(n.purse,12000); assert.deepEqual(n.retSlabs,[1800,1400]); assert.equal(n.rtmEnabled,true); assert.match(R(html`<${V.Settings} form=${f} set=${()=>{}} save=${()=>{}}/>`),/save settings/); });
+test('settings validation',()=>{ const f=V.toForm(cfg);
+  assert.throws(()=>V.parseForm({...f,minSquad:'30'}),/Min squad exceeds/); assert.throws(()=>V.parseForm({...f,maxSquad:'26',minSquad:'18'}),/above 25/);
+  assert.throws(()=>V.parseForm({...f,incs:'x'}),/increments/); assert.throws(()=>V.parseForm({...f,maxRetention:'3'}),/slab cost/); });
+test('reset',()=>{ const o=R(html`<${V.Reset} cf="" setCf=${()=>{}} go=${()=>{}} busy=${false}/>`); assert.match(o,/type RESET to confirm/); assert.match(o,/logged out/); });
+test('every ported tab has a view',()=>assert.deepEqual(Object.keys(V.VIEWS).sort(),['participants','reset','results','sets','settings','squads','stats']));

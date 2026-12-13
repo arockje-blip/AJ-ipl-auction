@@ -5,7 +5,10 @@ import htm from 'https://esm.sh/htm@3.1.1';
 import {api,RL,toast,go} from './app.js';
 import {FRANCHISES} from './database-setup.js';
 import {crest} from './art.js';
+import {VIEWS} from './views.js';
 const html=htm.bind(React.createElement);
+const REACT_VIEWS=!/[?&]vanilla=1/.test(location.search);
+if(REACT_VIEWS) Object.keys(VIEWS).forEach(k=>api.ported.add(k));
 const ICON={admin:'🎙️',participant:'🏏',picker:'🎴'};
 const DESC={admin:'create an auction, share its code, run the bidding and control everything',participant:'pick your team, join an auction with its code and bid',picker:'join an auction with its code and draw the players one by one'};
 const F=Object.fromEntries(FRANCHISES.map(f=>[f.id,f]));
@@ -59,15 +62,18 @@ function Lobby({me,enter,out,back}){
 }
 
 function Game({me,leave,out}){
-  const tabs=api.tabs(), [tab,setTab]=useState(tabs[0]);
+  const tabs=api.tabs(), [tab,setTab]=useState(tabs[0]), [,bump]=useState(0);
   useEffect(()=>{ api.onKick=()=>{ toast('the admin reset this auction. you were logged out of it, join again'); leave(); }; api.start(); return ()=>{ api.onKick=null; api.stop(); }; },[]);
+  useEffect(()=>api.subscribe(()=>bump(n=>n+1)),[]);
+  useEffect(()=>{ api.tab(tab); },[tab]);   // vanilla tabs draw into #v after react has mounted it
+  const View=REACT_VIEWS?VIEWS[tab]:null;
   const f=me.fid&&F[me.fid];
   return html`<div className="shell"><aside className="side glass">
       <div className="who">${f?html`<${Crest} f=${f} size=${56}/>`:html`<span className="big">${ICON[me.role]}</span>`}<div><b>${me.name}</b><small>${RL[me.role]}</small></div></div>
       <small>${me.gameName}</small><small>code <b className="code">${me.game}</b></small>
-      <nav>${tabs.map(t=>html`<a key=${t} className=${t===tab?'on':''} onClick=${()=>{setTab(t);api.tab(t)}}>${t}</a>`)}</nav>
+      <nav>${tabs.map(t=>html`<a key=${t} className=${t===tab?'on':''} onClick=${()=>setTab(t)}>${t}</a>`)}</nav>
       <a onClick=${leave}>switch auction</a><a onClick=${out}>logout</a></aside>
-    <main id="v" className="main"></main></div>`;
+    <main key=${tab} id="v" className="main">${View?html`<${View} ctx=${api.ctx}/>`:null}</main></div>`;
 }
 
 function App(){

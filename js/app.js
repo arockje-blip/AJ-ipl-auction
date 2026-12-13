@@ -70,10 +70,16 @@ export const api={
   tab:t=>{tab=t;view()}, tabs:()=>TABS[me.role]
 };
 export {toast,go};
-const live=()=>{ if(!['auction','bid','draw','participants'].includes(tab)) return; const v=$('#v'), keep={}, fo=document.activeElement;
+// react views (js/views.js) read the auction state through ctx and re-render when `subscribe` fires
+const subs=new Set(), PORTED=new Set(), notify=()=>subs.forEach(f=>{ try{ f(); }catch(e){ console.error(e); } });
+const ctx={ get me(){return me}, get cfg(){return cfg}, get A(){return A}, get T(){return T}, S, E, toast, go,
+  locked:()=>locked(), runBatch:o=>runBatch(o), dropCache:()=>{ cursor=null; dropCache(); }, dropDraw:()=>{ PC=null; },
+  setCfg:n=>{ cfg={...cfg,...n}; }, setEpoch:n=>{ me.epoch=n; } };
+api.ctx=ctx; api.ported=PORTED; api.subscribe=f=>{ subs.add(f); return ()=>subs.delete(f); };
+const live=()=>{ notify(); if(PORTED.has(tab)||!['auction','bid','draw','participants'].includes(tab)) return; const v=$('#v'), keep={}, fo=document.activeElement;
   if(v) v.querySelectorAll('input[id],select[id],textarea[id]').forEach(e=>{ keep[e.id]=e.value }); const fid=fo&&v&&v.contains(fo)?fo.id:null, ss=fid?fo.selectionStart:null;
   view(); const w=$('#v'); if(!w) return; Object.entries(keep).forEach(([id,val])=>{ const e=w.querySelector('#'+id); if(e&&val) e.value=val; }); if(fid){ const e=w.querySelector('#'+fid); if(e){ e.focus(); try{ e.setSelectionRange(ss,ss) }catch{} } } };
-const view=()=>({participants,players,sets,retention,squads,stats,settings,reset,auction,results,draw,bid}[tab]||(()=>{}))();
+const view=()=>{ if(PORTED.has(tab)) return; ({participants,players,sets,retention,squads,stats,settings,reset,auction,results,draw,bid}[tab]||(()=>{}))(); };
 const V=h=>{const el=$('#v'); if(el) el.innerHTML=h};
 // firestore batches: each write makes the rules look up the game doc, and rules allow only ~20 such lookups per batch, so chunks are small
 const runBatch=async ops=>{ const N=18, chunks=[]; for(let i=0;i<ops.length;i+=N) chunks.push(ops.slice(i,i+N));
