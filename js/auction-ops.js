@@ -99,5 +99,35 @@ export function makeOps({S,cfg}){
     if(jump!=null){ amt=Math.round(+jump); if(!(amt>=nb)) throw new Error('Quick bid must be at least '+E.fmt(nb)); if(!E.quickList(c.quick).includes(amt)) throw new Error('Not a quick-bid amount'); }
     const err=E.bidError(tm,a.player,amt,c); if(err) throw new Error(err);
     tx.update(AR(),{bid:amt,bidTeam:teamId,bidder,endsAt:Date.now()+c.timer*1000,log:[...a.log,`${teamId.toUpperCase()} ${E.fmt(amt)}`],hist:[...(a.hist||[]),{team:teamId,bidder,amt}]}); });
-  return {joinTeam,joinPicker,startPlayer,drawNext,sold,unsold,rtmDecide,pauseResume,rejectBid,redraw,manualPick,toggleEnd,placeBid};
+  // retention (admin, before the first sale): moved here from app.js so it can be tested against the stand-in
+  async function retain(tid,pid){
+    const c=cfg(); if(!pid) throw new Error('Pick a player');
+    await S.runTransaction(S.db,async tx=>{
+      const tr=S.ref('teams',tid), pr=S.ref('players',pid), a=(await tx.get(AR())).data()||{}, ts=await tx.get(tr), ps=await tx.get(pr);
+      if(a.status&&a.status!=='idle') throw new Error('Auction already started');
+      if(!ts.exists()) throw new Error('Team not found'); if(!ps.exists()) throw new Error('Player not found');
+      const t=ts.data(), p=ps.data();
+      if(p.status!=='available') throw new Error('Player is not available');
+      const rl=t.retained||[]; if(rl.length>=c.maxRetention) throw new Error('No retention slots left');
+      const cost=c.retSlabs[rl.length]; if(cost==null) throw new Error('No slab defined for this slot');
+      if(t.squad.length>=c.maxSquad) throw new Error('Squad full');
+      if(p.overseas&&t.overseas>=c.maxOverseas) throw new Error('Overseas limit reached');
+      const rs=(t.retentionSpend||0)+cost, left=t.initialPurse-rs-t.spent;
+      if(left<0) throw new Error('Exceeds purse');
+      if(left<Math.max(0,c.minSquad-t.squad.length-1)*c.minBase) throw new Error('Must keep reserve for minimum squad');
+      tx.update(tr,{retentionSpend:rs,purse:left,squad:[...t.squad,pid],overseas:t.overseas+(p.overseas?1:0),retained:[...rl,pid],retCosts:[...(t.retCosts||[]),cost]});
+      tx.update(pr,{status:'retained',soldTo:tid,price:cost});
+      tx.set(S.ref('retentions',pid),{player:p.name,team:tid,cost,slot:rl.length+1,at:Date.now()}); });
+  }
+  async function unretain(pid){
+    await S.runTransaction(S.db,async tx=>{
+      const pr=S.ref('players',pid), a=(await tx.get(AR())).data()||{}, ps=await tx.get(pr);
+      if(a.status&&a.status!=='idle') throw new Error('Auction already started');
+      if(!ps.exists()) throw new Error('Player not found'); const p=ps.data(); if(p.status!=='retained'||!p.soldTo) throw new Error('Not retained');
+      const tr=S.ref('teams',p.soldTo), t=(await tx.get(tr)).data(), i=(t.retained||[]).indexOf(pid); if(i<0) throw new Error('Not retained');
+      const cost=t.retCosts[i], rs=t.retentionSpend-cost;
+      tx.update(tr,{retentionSpend:rs,purse:t.initialPurse-rs-t.spent,squad:t.squad.filter(x=>x!==pid),overseas:t.overseas-(p.overseas?1:0),retained:t.retained.filter((_,j)=>j!==i),retCosts:t.retCosts.filter((_,j)=>j!==i)});
+      tx.update(pr,{status:'available',soldTo:null,price:null}); tx.delete(S.ref('retentions',pid)); });
+  }
+  return {joinTeam,joinPicker,startPlayer,drawNext,sold,unsold,rtmDecide,pauseResume,rejectBid,redraw,manualPick,toggleEnd,placeBid,retain,unretain};
 }

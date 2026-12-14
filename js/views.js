@@ -1,9 +1,10 @@
 // react views (liquid-glass). each view = a data-loading wrapper + a pure component (the pure ones are what tests/views renders).
-// ported so far: participants, sets, squads, stats, results, settings, reset. the rest still live in app.js (vanilla).
+// ported so far: participants, sets, squads, stats, results, settings, reset, bid, auction, draw. all twelve tabs are ported (the vanilla copies stay in app.js until the react ones are confirmed).
 // all auction logic stays in app.js / auction-ops.js and arrives through `ctx` (see ctx in app.js).
-import React,{useState,useEffect} from 'https://esm.sh/react@18.3.1';
+import React,{useState,useEffect,useRef} from 'https://esm.sh/react@18.3.1';
 import htm from 'https://esm.sh/htm@3.1.1';
-import {crest as crestSrc,avatar,pslug} from './art.js';
+import {crest as crestSrc,avatar,pslug,shrink} from './art.js';
+import {ROLES,autoSet,lc,slug,csvRows,importMsg,WHOLE_POOL} from './players-data.js';
 import * as E from './auctionEngine.js';
 import {FRANCHISES} from './database-setup.js';
 const html=htm.bind(React.createElement);
@@ -151,4 +152,151 @@ function ResetView({ctx}){
   return html`<${Reset} cf=${cf} setCf=${setCf} go=${run} busy=${busy}/>`;
 }
 
-export const VIEWS={participants:ParticipantsView,sets:SetsView,squads:SquadsView,stats:StatsView,results:ResultsView,settings:SettingsView,reset:ResetView};
+// ---- live panel (draw / auction / bid): the player on the block, the high bid, the log, the timer
+const useTick=ms=>{ const [,n]=useState(0); useEffect(()=>{ const i=setInterval(()=>n(x=>x+1),ms); return ()=>clearInterval(i); },[ms]); };
+const clock=A=>A.status==='paused'?'Paused':A.status==='rtm'?'':A.endsAt?Math.max(0,Math.ceil((A.endsAt-Date.now())/1000))+'s':'';
+const Timer=({A})=>{ useTick(500); return html`<h3>${clock(A)}</h3>`; };
+const STATUS={live:'On the block',paused:'Paused',rtm:'RTM decision pending'};
+export const Panel=({A})=>{ const p=A.player;
+  if(!p||!['live','paused','rtm'].includes(A.status)) return html`<div className="card">waiting for the player picker to draw…</div>`;
+  return html`<div className="pcard"><div className="pic"><${Face} p=${p} size=${150}/></div><h2>${p.name}</h2>
+    <p>${p.role} · ${p.nationality} · ${p.capped?'capped':'uncapped'} · base ${fmt(p.base)}${p.prevTeam?html`<span> · previous team <${Crest} id=${p.prevTeam} size=${22}/> ${p.prevTeam.toUpperCase()}</span>`:''}</p>
+    ${A.status==='paused'?html`<p className="bad">⏸ auction paused</p>`:A.status==='rtm'?html`<p className="bad">⚡ rtm: <${Crest} id=${A.rtmTeam} size=${26}/> ${(A.rtmTeam||'').toUpperCase()} may match ${fmt(A.bid)}</p>`:null}
+    <h1>${A.bid?fmt(A.bid):'no bids'}</h1><p>${A.bidTeam?html`<${Crest} id=${A.bidTeam} size=${36}/>`:null} ${A.bidTeam||''} ${A.bidder||''}</p>
+    <${Timer} A=${A}/><ul>${(A.log||[]).slice(-6).reverse().map((l,i)=>html`<li key=${i}>${l}</li>`)}</ul></div>`; };
+export const RtmBox=({A,T,cfg,decide})=>{ const t=T.find(x=>x.franchiseId===A.rtmTeam);
+  return html`<div className="card"><b>rtm decision</b><p><${Crest} id=${A.rtmTeam} size=${26}/> ${(A.rtmTeam||'').toUpperCase()}${t?' ('+t.name+')':''} can match ${fmt(A.bid)} to take the player. current high bidder: ${(A.bidTeam||'').toUpperCase()}. rtm rights left: ${t?(t.rtmLeft??cfg.rtmCount):'?'}</p>
+    <button onClick=${()=>decide(true)}>accept rtm (match ${fmt(A.bid)})</button><button onClick=${()=>decide(false)}>decline rtm</button></div>`; };
+
+// ---- bid (team manager)
+export const Bid=({t,A,T,cfg,place,decide})=>{
+  const p=A.player, nb=p?E.nextBid(A.bid,p.base,!!A.bid,cfg.incs):0, off=A.status!=='live'||A.bidTeam===t.franchiseId||cfg.allowBids===false;
+  return html`<div><h2><${Crest} id=${t.franchiseId} size=${44}/> ${t.franchiseId.toUpperCase()} — ${t.name}</h2>
+    <p>purse ${fmt(t.purse)} · max bid ${fmt(E.maxAffordable(t,cfg))} · squad ${(t.squad||[]).length} · os ${t.overseas||0} · rtm left ${t.rtmLeft??cfg.rtmCount}</p>
+    <${Panel} A=${A}/>${A.status==='rtm'&&A.rtmTeam===t.franchiseId?html`<${RtmBox} A=${A} T=${T} cfg=${cfg} decide=${decide}/>`:null}
+    <button disabled=${off} onClick=${()=>place()}>bid ${p?fmt(nb):''}</button>
+    <div className="quick">${E.quickList(cfg.quick).filter(q=>p&&q>nb).map(q=>html`<button key=${q} className="sm" disabled=${off} onClick=${()=>place(q)}>${fmt(q)}</button>`)}</div></div>`; };
+function BidView({ctx}){
+  const {me,T,A,cfg,ops}=ctx, t=T.find(x=>x.franchiseId===me.teamId);
+  if(!t) return html`<div className="card">no team assigned</div>`;
+  return html`<${Bid} t=${t} A=${A} T=${T} cfg=${cfg} place=${amt=>ctx.go(()=>ops.placeBid(me.teamId,me.name,amt))} decide=${y=>ctx.go(()=>ops.rtmDecide(y))}/>`;
+}
+
+// ---- auction (admin)
+export const Auction=({A,T,cfg,act,decide,manual,setManual,hint,pick})=>{
+  const lv=['live','paused'].includes(A.status);
+  return html`<div><h2>live auction</h2>${A.closed?html`<p className="bad">the auction has ended. reopen it to continue.</p>`:null}
+    <${Panel} A=${A}/>${A.status==='rtm'?html`<${RtmBox} A=${A} T=${T} cfg=${cfg} decide=${decide}/>`:null}
+    <div className="card"><button disabled=${!lv} onClick=${()=>act('sold')}>SOLD</button><button disabled=${!lv} onClick=${()=>act('unsold')}>UNSOLD</button>
+      <button disabled=${!lv} onClick=${()=>act('pause')}>${A.status==='paused'?'resume':'pause'}</button><button disabled=${!(lv&&A.bid)} onClick=${()=>act('reject')}>reject last bid</button>
+      ${cfg.allowRedraw===false?null:html`<button disabled=${!(lv&&!A.bid)} onClick=${()=>act('redraw')}>redraw (return player)</button>`}
+      <button disabled=${A.status!=='idle'} onClick=${()=>act('end')}>${A.closed?'reopen auction':'end auction'}</button></div>
+    ${cfg.allowManual!==false&&A.status==='idle'&&!A.closed?html`<div className="card"><input placeholder="manual pick: full player name" autoComplete="off" value=${manual} onChange=${e=>setManual(e.target.value)}/>
+      ${hint?html`<small className=${hint.ok?'ok':'bad'}>${hint.msg}</small>`:null}<button onClick=${pick}>put on the block</button></div>`:null}
+    <div className="grid">${T.map(t=>html`<div className="card" key=${t.franchiseId}><${Crest} id=${t.franchiseId} size=${28}/> <b>${t.franchiseId.toUpperCase()}</b> ${t.name}<p>${fmt(t.purse)} · ${(t.squad||[]).length}/${cfg.maxSquad} · os ${t.overseas||0} · rtm ${t.rtmLeft??cfg.rtmCount}</p></div>`)}</div></div>`; };
+function AuctionView({ctx}){
+  const {A,T,cfg,ops}=ctx, [manual,setManual]=useState(''), [hint,setHint]=useState(null);
+  useEffect(()=>{ let dead=false, v=manual.trim(); if(!v){ setHint(null); return; }
+    ctx.nameIndex().then(m=>{ if(dead) return; const p=m.get(ctx.slug(v));
+      setHint(!p?{ok:false,msg:'⚠️ no player with this name'}:p.status==='available'?{ok:true,msg:`✅ ${p.name} (${p.setId}, base ${fmt(p.base)}) is available`}:{ok:false,msg:`⚠️ ${p.name} is already ${p.status}`}); }).catch(()=>{});
+    return ()=>{ dead=true; }; },[manual]);
+  const act=k=>ctx.go(async()=>{ if(k==='sold') return ops.sold(); if(k==='unsold') return ops.unsold(); if(k==='pause') return ops.pauseResume(); if(k==='reject') return ops.rejectBid(); if(k==='redraw') return ops.redraw();
+    if(k==='end'){ if(!A.closed&&!confirm('End the auction? No more players can be drawn until you reopen it.')) return; await ops.toggleEnd(); } });
+  return html`<${Auction} A=${A} T=${T} cfg=${cfg} act=${act} decide=${y=>ctx.go(()=>ops.rtmDecide(y))} manual=${manual} setManual=${setManual} hint=${hint} pick=${()=>ctx.go(()=>ops.manualPick(manual))}/>`;
+}
+
+// ---- draw (picker)
+export const Draw=({A,prog,cur,unL,draw})=>{ const p=A.player, busy=A.status!=='idle'||A.closed;
+  return html`<div><h2>player picker</h2><div className="card"><p>now drawing: <b>${cur?cur.name:unL?'unsold round':'auction complete'}</b> (${cur?cur.left:unL} left). sets run in a fixed order, no skipping.</p><button disabled=${busy} onClick=${draw}>draw next player</button></div>
+    <table><tbody>${prog.map(x=>html`<tr key=${x.name}><td>${x.order??''}</td><td>${x.name}</td><td>${x.left}/${x.total}</td><td>${x===cur?'current':x.left?'upcoming':'done'}</td></tr>`)}</tbody></table>
+    ${A.closed?html`<p className="bad">the auction has ended.</p>`:null}
+    ${p?html`<div className="pcard flip"><div className="pic"><${Face} p=${p} size=${150}/></div><h2>${p.name}</h2><p>${p.role} · ${p.nationality} · ${p.capped?'capped':'uncapped'}</p><p>base ${fmt(p.base)}</p><p>${STATUS[A.status]||'done'}</p></div>`:null}</div>`; };
+// progress per set from the player list (pure, tested)
+export const progress=(sets,pl)=>{ const prog=sets.map(x=>({...x,total:pl.filter(y=>y.setId===x.name).length,left:pl.filter(y=>y.setId===x.name&&y.status==='available').length}));
+  return {prog,cur:prog.find(x=>x.left>0),unL:pl.filter(y=>y.status==='unsold'&&!y.reoffered).length}; };
+function DrawView({ctx}){
+  const {S,A}=ctx, r=useAsync(async()=>({sets:(await docs(S.getDocs(S.col('auctionSets')))).sort((x,y)=>(x.order??99)-(y.order??99)||x.name.localeCompare(y.name)),pl:await docs(S.getDocs(S.col('players')))}),[A.status,!!A.closed]);
+  const draw=()=>ctx.go(async()=>{ const x=await ctx.ops.drawNext(); ctx.toast(x.player.name+' drawn. '+(x.pool-1)+' left in '+(x.round==='unsold'?'the unsold round':'this set')); });
+  if(wait(r)) return wait(r);
+  const g=progress(r.data.sets,r.data.pl);
+  return html`<${Draw} A=${A} prog=${g.prog} cur=${g.cur} unL=${g.unL} draw=${draw}/>`;
+}
+
+// ---- retention (admin): retain / undo, all the maths is in auction-ops.js (retain, unretain)
+export const Retention=({T,cfg,av,ret,tid,setTid,q,setQ,pid,setPid,retain,undo})=>{
+  const slab=t=>cfg.retSlabs[(t.retained||[]).length], shown=av.filter(p=>!q.trim()||p.name.toLowerCase().includes(q.trim().toLowerCase())), sel=shown.some(p=>p.id===pid)?pid:(shown[0]?shown[0].id:'');
+  return html`<div><h2>retentions</h2><div className="card"><p>slab cost by slot: ${cfg.retSlabs.slice(0,cfg.maxRetention).map((c,i)=>`#${i+1} ${fmt(c)}`).join(' · ')}. max ${cfg.maxRetention} per team. retention can only be changed before the first sale.</p>
+    <select value=${tid} onChange=${e=>setTid(e.target.value)}>${T.map(t=>html`<option key=${t.franchiseId} value=${t.franchiseId}>${t.franchiseId.toUpperCase()} — ${t.name} (${(t.retained||[]).length}/${cfg.maxRetention}, next ${slab(t)==null?'n/a':fmt(slab(t))})</option>`)}</select>
+    ${av.length?html`<input placeholder="search player name" autoComplete="off" value=${q} onChange=${e=>setQ(e.target.value)}/>`:html`<p className="bad">no available players in this auction. open the players tab and press "load capped + uncapped pool (500 players)" first.</p>`}
+    <select value=${sel} onChange=${e=>setPid(e.target.value)}>${shown.map(p=>html`<option key=${p.id} value=${p.id}>${p.name} — ${p.role} · ${p.overseas?'OS':'IN'} · base ${fmt(p.base)}</option>`)}</select>
+    <button disabled=${!sel} onClick=${()=>retain(tid,sel)}>retain player</button></div>
+    <div className="grid">${T.map(t=>{ const mine=ret.filter(p=>p.soldTo===t.franchiseId);
+      return html`<div className="card" key=${t.franchiseId}><${Crest} id=${t.franchiseId} size=${28}/> <b>${t.franchiseId.toUpperCase()}</b> ${t.name}<p>retention spend ${fmt(t.retentionSpend||0)} · purse ${fmt(t.purse)}</p>
+        ${mine.length?mine.map(p=>html`<p key=${p.id}><${Face} p=${p} size=${26}/> ${p.name} — ${fmt(p.price)} <button className="sm" onClick=${()=>undo(p.id)}>undo</button></p>`):html`<p>none retained</p>`}</div>`; })}</div></div>`; };
+function RetentionView({ctx}){
+  const {S,T,cfg}=ctx, [tid,setTid]=useState(''), [q,setQ]=useState(''), [pid,setPid]=useState('');
+  const r=useAsync(async()=>(await docs(S.getDocs(S.query(S.col('players'),S.where('status','in',['available','retained']))))).sort((a,b)=>a.name.localeCompare(b.name)),[]);
+  if(!T.length) return html`<div className="card">add participants first.</div>`;
+  if(wait(r)) return wait(r);
+  const run=f=>ctx.go(async()=>{ if(ctx.locked()) throw new Error('Auction already started'); await f(); r.reload(); });
+  return html`<${Retention} T=${T} cfg=${cfg} av=${r.data.filter(p=>p.status==='available')} ret=${r.data.filter(p=>p.status==='retained')} tid=${T.some(t=>t.franchiseId===tid)?tid:T[0].franchiseId} setTid=${setTid} q=${q} setQ=${setQ} pid=${pid} setPid=${setPid}
+    retain=${(t,p)=>run(()=>ctx.ops.retain(t,p))} undo=${p=>run(()=>ctx.ops.unretain(p))}/>`;
+}
+
+// ---- players (admin): pool summary, add/edit form, csv import, search, paged table. logic lives in players-data.js
+export const EMPTY_FORM={name:'',role:ROLES[0],overseas:'false',capped:'capped',nationality:'',base:'',set:'',prev:''};
+export const PlayerForm=({f,set,sets,fr,idx,editing,save,cancel})=>{
+  const id=slug(f.name), dup=f.name.trim()&&idx.get(id)&&id!==editing, os=f.overseas==='true', capNow=os||f.capped==='capped', typed=f.set.trim(), ex=typed&&sets.find(x=>lc(x)===lc(typed));
+  const nameHint=!f.name.trim()?null:dup?{ok:false,msg:`⚠️ Already in the database: ${idx.get(id).name} (#${idx.get(id).index}, ${idx.get(id).role}, ${idx.get(id).overseas?'overseas':'Indian'}, ${idx.get(id).status}). Matching ignores upper/lower case.`}:{ok:true,msg:`✅ "${f.name.trim()}" is not in the database yet`};
+  const setHint=!typed?{ok:true,msg:`Blank = automatic: "${autoSet(f.role,capNow)}"`}:ex?{ok:true,msg:ex===typed?`✅ Existing set "${ex}"`:`ℹ️ Will use the existing set "${ex}"`}:{ok:true,msg:`🆕 "${typed}" is a new set and will be created`};
+  const H=h=>h?html`<small className=${h.ok?'ok':'bad'}>${h.msg}</small>`:null;
+  return html`<div className="card"><h3>${editing?'edit player':'add player'}</h3>
+    <input placeholder="Full name" autoComplete="off" value=${f.name} onChange=${e=>set('name',e.target.value)}/>${H(nameHint)}
+    <select value=${f.role} onChange=${e=>set('role',e.target.value)}>${ROLES.map(r=>html`<option key=${r}>${r}</option>`)}</select>
+    <select value=${f.overseas} onChange=${e=>set('overseas',e.target.value)}><option value="false">Indian</option><option value="true">Overseas</option></select>
+    <select value=${os?'capped':f.capped} disabled=${os} onChange=${e=>set('capped',e.target.value)}><option value="capped">Capped</option><option value="uncapped">Uncapped</option></select>
+    ${os?html`<small>Overseas players always come under Capped, even if they have never played internationally.</small>`:null}
+    <input placeholder="Nationality (e.g. India, Australia)" value=${f.nationality} onChange=${e=>set('nationality',e.target.value)}/>
+    <input type="number" placeholder="Base price in lakhs (200 = 2 Cr)" value=${f.base} onChange=${e=>set('base',e.target.value)}/>
+    <input list="setlist" placeholder="Auction set (blank = automatic)" autoComplete="off" value=${f.set} onChange=${e=>set('set',e.target.value)}/>${H(setHint)}
+    <datalist id="setlist">${sets.map(x=>html`<option key=${x} value=${x}/>`)}</datalist>
+    <select value=${f.prev} onChange=${e=>set('prev',e.target.value)}><option value="">Previous franchise: none</option>${fr.map(x=>html`<option key=${x.id} value=${x.id}>${x.name}</option>`)}</select>
+    <button onClick=${save}>${editing?'save changes':'add player'}</button>${editing?html`<button className="sm" onClick=${cancel}>cancel edit</button>`:null}</div>`; };
+export const PlayersTable=({list,photo,edit,del})=>html`<table><thead><tr><th>#</th><th>name</th><th>role</th><th>type</th><th>cap</th><th>base</th><th>set (#in set)</th><th>prev</th><th>status</th><th></th></tr></thead>
+  <tbody>${list.map(p=>html`<tr key=${p.id}><td>${p.index??''}</td><td><${Face} p=${p} size=${30}/> ${p.name}</td><td>${p.role}</td><td>${p.overseas?'OS':'IN'}</td><td>${p.capped?'capped':'uncapped'}</td><td>${fmt(p.base)}</td><td>${p.setId} #${p.setIndex??''}</td>
+    <td>${p.prevTeam?html`<span><${Crest} id=${p.prevTeam} size=${20}/> ${p.prevTeam.toUpperCase()}</span>`:''}</td><td>${p.status}${p.soldTo?' → '+p.soldTo:''}</td>
+    <td><button className="sm" onClick=${()=>photo(p)}>photo</button><button className="sm" onClick=${()=>edit(p.id)}>edit</button><button className="sm" onClick=${()=>del(p.id)}>delete</button></td></tr>`)}</tbody></table>`;
+export const Players=({pool,form,list,more,query,setQuery,doSearch,clear,msg,loadMore,tools,table})=>html`<div><h2>players</h2>
+  <p className=${pool.ok?'ok':'bad'}>${pool.ok?'✅':'⚠️'} whole pool: ${pool.tot} players (minimum 500) · ${pool.os} overseas (minimum 200) · ${pool.cp} capped · ${pool.un} uncapped. the minimums apply to the whole pool, not to a single set.</p>
+  ${form}${msg?html`<div className="card">${msg}</div>`:null}
+  <div className="card"><input placeholder="Search index, name, role, set, team, capped/uncapped, status (any case)" value=${query} onChange=${e=>setQuery(e.target.value)} onKeyDown=${e=>e.key==='Enter'&&doSearch()}/><button className="sm" onClick=${doSearch}>search</button><button className="sm" onClick=${clear}>clear</button>${tools}</div>
+  ${table}${more?html`<button onClick=${loadMore}>load more</button>`:null}</div>`;
+function PlayersView({ctx}){
+  const {S,pd}=ctx, [f,setF]=useState(EMPTY_FORM), [editing,setEditing]=useState(null), [ver,setVer]=useState(0), [query,setQuery]=useState(''), [applied,setApplied]=useState(''), [rows,setRows]=useState([]), [more,setMore]=useState(false), [msg,setMsg]=useState(''), cur=useRef(null), csv=useRef(null);
+  const base=useAsync(async()=>{ const sets=(await docs(S.getDocs(S.col('auctionSets')))).map(x=>x.name), fr=await docs(S.getDocs(S.col('franchises')));
+    let idx=await pd.nameIndex(); if([...idx.values()].some(p=>!p.index)){ await pd.reindex(); idx=await pd.nameIndex(); } return {sets,fr,idx}; },[ver]);
+  const bump=()=>setVer(v=>v+1), set=(k,v)=>setF(x=>({...x,[k]:v}));
+  useEffect(()=>{ cur.current=null; fetchRows(false).catch(e=>ctx.toast(e.message||String(e))); },[applied,ver]);
+  async function fetchRows(append){
+    if(applied){ const q=lc(applied); const all=(await docs(S.getDocs(S.col('players')))).filter(p=>[p.index,p.name,p.role,p.setId,p.prevTeam,p.nationality,p.status,p.soldTo,p.capped?'capped':'uncapped',p.overseas?'overseas':'indian'].some(x=>lc(x).includes(q))).sort((x,y)=>x.index-y.index); setRows(all); setMore(false); return; }
+    const qq=S.query(S.col('players'),S.orderBy('index'),...(append&&cur.current?[S.startAfter(cur.current)]:[]),S.limit(25)), sn=await S.getDocs(qq); cur.current=sn.docs.at(-1)||cur.current;
+    const got=sn.docs.map(d=>d.data()); setRows(r=>append?[...r,...got]:got); setMore(sn.docs.length===25); }
+  const after=m=>{ ctx.dropCache(); if(m) { setMsg(m); ctx.toast(m); } bump(); };
+  const save=()=>ctx.go(async()=>{ const onBlock=ctx.A.status==='live'&&ctx.A.player?ctx.A.player.id:null;
+    const m=await pd.save({...f,overseas:f.overseas==='true',capped:f.capped==='capped'},editing,onBlock); setF(EMPTY_FORM); setEditing(null); ctx.toast(m); after(); });
+  const edit=id=>ctx.go(async()=>{ const p=(await S.getDoc(S.ref('players',id))).data(); setEditing(p.id); setF({name:p.name,role:p.role,overseas:String(!!p.overseas),capped:p.capped?'capped':'uncapped',nationality:p.nationality||'',base:String(p.base),set:p.setId||'',prev:p.prevTeam||''}); scrollTo(0,0); });
+  const del=id=>ctx.go(async()=>{ const p=(await S.getDoc(S.ref('players',id))).data(); if(p&&['sold','retained','live'].includes(p.status)) throw new Error('Cannot delete a '+p.status+' player. Use New Auction reset first.');
+    if(!confirm('Delete '+(p?p.name:id)+'?')) return; await pd.remove(id); ctx.toast('Deleted'); after(); });
+  const photo=p=>{ const inp=document.createElement('input'); inp.type='file'; inp.accept='image/*'; inp.onchange=()=>ctx.go(async()=>{ const file=inp.files[0]; if(!file) return; await S.updateDoc(S.ref('players',p.id),{photo:await shrink(file)}); ctx.toast('photo saved'); bump(); }); inp.click(); };
+  const importCsv=()=>ctx.go(async()=>{ const file=csv.current&&csv.current.files[0]; if(!file) throw new Error('Choose a CSV file first'); after(importMsg(await pd.importRows(csvRows(await file.text())))); });
+  const pool=()=>ctx.go(async()=>{ after(await pd.loadPool(u=>fetch(u))); });
+  const reindex=()=>ctx.go(async()=>{ const n=await pd.reindex(); ctx.toast(n+' player(s) re-indexed'); after(); });
+  const w=wait(base); if(w) return w;
+  const {sets,fr,idx}=base.data, stats=WHOLE_POOL([...idx.values()]);
+  const tools=html`<span><input type="file" accept=".csv" ref=${csv}/><button onClick=${importCsv}>import csv</button> <button onClick=${pool}>load capped + uncapped pool (500 players)</button> <button className="sm" onClick=${reindex}>re-index</button> <a href="sample-players.csv" download>template</a></span>`;
+  return html`<${Players} pool=${stats} msg=${msg} query=${query} setQuery=${setQuery} doSearch=${()=>setApplied(query.trim())} clear=${()=>{ setQuery(''); setApplied(''); }} more=${more} loadMore=${()=>fetchRows(true).catch(e=>ctx.toast(e.message))} list=${rows} tools=${tools}
+    form=${html`<${PlayerForm} f=${f} set=${set} sets=${sets} fr=${fr} idx=${idx} editing=${editing} save=${save} cancel=${()=>{ setEditing(null); setF(EMPTY_FORM); }}/>`}
+    table=${html`<${PlayersTable} list=${rows} photo=${photo} edit=${edit} del=${del}/>`}/>`;
+}
+
+export const VIEWS={participants:ParticipantsView,sets:SetsView,squads:SquadsView,stats:StatsView,results:ResultsView,settings:SettingsView,reset:ResetView,bid:BidView,auction:AuctionView,draw:DrawView,retention:RetentionView,players:PlayersView};

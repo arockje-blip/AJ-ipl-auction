@@ -1,7 +1,7 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{db}/documents {
-    // Needs Firebase Authentication (email/password + google) switched on. Rules know WHO is signed in (request.auth.uid) and check:
+    // Needs Firebase Authentication (email/password only) switched on. Rules know WHO is signed in (request.auth.uid) and check:
     //  - admin = games/{g}.adminId, picker = a members doc with role 'picker' (seats 1-10 in pickerSlots), team managers = other members docs.
     // They still cannot check auction MATH (bids, prices): that runs in the browser inside transactions. See README.
     // UNTESTED: these rules were written without running the Firestore emulator. Try them in the console Rules Playground first.
@@ -12,6 +12,16 @@ service cloud.firestore {
     function isMember(g) { return signedIn() && exists(/databases/$(db)/documents/games/$(g)/members/$(request.auth.uid)); }
 
     match /_health/{h} { allow read, write: if true; }
+    // sign-up details (phone, date of birth): only the person can read or create their own doc; nobody edits or deletes it from the app.
+    // the dob rule repeats the 15+ check from js/signup.js (dob is 'yyyy-mm-dd'); the browser check can be bypassed, this one cannot.
+    function ageOk(dob) { return dob.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+      && int(dob[0:4])*10000 + int(dob[5:7])*100 + int(dob[8:10]) <= (request.time.year()-15)*10000 + request.time.month()*100 + request.time.day(); }
+    match /users/{u} {
+      allow read: if signedIn() && request.auth.uid == u;
+      allow create: if signedIn() && request.auth.uid == u && request.resource.data.dob is string && ageOk(request.resource.data.dob)
+                    && request.resource.data.phone is string && request.resource.data.name is string;
+      allow update, delete: if false;
+    }
     match /franchises/{f} { allow read: if true; allow write: if signedIn(); }
 
     match /games/{g} {

@@ -1,14 +1,16 @@
 import * as S from './firebase-service.js';
-import {authReady,signUp,signIn,signInGoogle,resetPassword,signOutUser,session,saveSession} from './auth.js';
+import {authReady,signUp,signIn,resetPassword,signOutUser,session,saveSession} from './auth.js';
 import {faceHTML,crestHTML,shrink} from './art.js';
 import {ensureFranchises,initGame,FRANCHISES} from './database-setup.js';
 import * as E from './auctionEngine.js';
 import {makeOps} from './auction-ops.js';
+import {makePlayers} from './players-data.js';
 const $=q=>document.querySelector(q);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let me=null, cfg=E.DEFAULTS, unsubs=[], tab='participants', A={status:'idle'}, T=[];
 const mkMe=(u,s)=>u?{id:u.uid,name:u.displayName||String(u.email||'player').split('@')[0],email:u.email||'',role:(s&&s.role)||null,fid:null,game:(s&&s.game)||null,teamId:null}:null;
 const ops=makeOps({S,cfg:()=>cfg});
+const PD=makePlayers({S,runBatch:o=>runBatch(o)});   // player pool logic shared by the react players view and the old vanilla one
 const toast=m=>{const t=$('#toast');t.textContent=m;t.className='show';clearTimeout(toast.t);toast.t=setTimeout(()=>t.className='',Math.max(3000,String(m).length*70))};
 const go=async f=>{try{await f()}catch(e){toast(e.message||e)}};
 const badge=f=>crestHTML(f,44);
@@ -58,9 +60,10 @@ function stopGame(){ unsubs.forEach(u=>u());unsubs=[]; S.setGame(null); A={statu
 export const api={
   async init(){ await S.ping(); me=mkMe(await authReady(),session()); if(me) ensureFranchises().catch(()=>{}); return me; },
   me:()=>me,
-  async signUp(name,email,pw){ me=mkMe(await signUp(name,email,pw),null); ensureFranchises().catch(()=>{}); return me; },
+  async signUp(f){ const r=await signUp(f); me=mkMe(r.user,null); ensureFranchises().catch(()=>{});
+    try{ await S.setDoc(S.ref('users',me.id),{...r.profile,createdAt:Date.now()}); }catch(e){ console.warn('profile not saved',e); toast('account created, but phone and date of birth were not saved: '+(e.message||e)); }
+    return me; },
   async signIn(email,pw){ me=mkMe(await signIn(email,pw),null); ensureFranchises().catch(()=>{}); return me; },
-  async google(){ me=mkMe(await signInGoogle(),null); ensureFranchises().catch(()=>{}); return me; },
   reset:email=>resetPassword(email),
   setRole(r){ stopGame(); me.role=r; me.game=null; me.fid=null; me.teamId=null; saveSession(me); },
   async logout(){ stopGame(); me=null; await signOutUser(); },
@@ -74,7 +77,7 @@ export {toast,go};
 const subs=new Set(), PORTED=new Set(), notify=()=>subs.forEach(f=>{ try{ f(); }catch(e){ console.error(e); } });
 const ctx={ get me(){return me}, get cfg(){return cfg}, get A(){return A}, get T(){return T}, S, E, toast, go,
   locked:()=>locked(), runBatch:o=>runBatch(o), dropCache:()=>{ cursor=null; dropCache(); }, dropDraw:()=>{ PC=null; },
-  setCfg:n=>{ cfg={...cfg,...n}; }, setEpoch:n=>{ me.epoch=n; } };
+  setCfg:n=>{ cfg={...cfg,...n}; }, setEpoch:n=>{ me.epoch=n; }, ops, pd:PD, nameIndex:()=>nameIndex(), slug:n=>slug(n) };
 api.ctx=ctx; api.ported=PORTED; api.subscribe=f=>{ subs.add(f); return ()=>subs.delete(f); };
 const live=()=>{ notify(); if(PORTED.has(tab)||!['auction','bid','draw','participants'].includes(tab)) return; const v=$('#v'), keep={}, fo=document.activeElement;
   if(v) v.querySelectorAll('input[id],select[id],textarea[id]').forEach(e=>{ keep[e.id]=e.value }); const fid=fo&&v&&v.contains(fo)?fo.id:null, ss=fid?fo.selectionStart:null;
@@ -185,7 +188,7 @@ const isTrue=v=>['true','yes','y','1','capped','overseas','os'].includes(lc(v));
 const slug=n=>lc(n).replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
 const ROLE_ALIAS={batter:'Batter',batsman:'Batter',bat:'Batter',wicketkeeper:'Wicketkeeper',wk:'Wicketkeeper',keeper:'Wicketkeeper',allrounder:'All-rounder',ar:'All-rounder',bowler:'Fast Bowler',bowl:'Fast Bowler',fastbowler:'Fast Bowler',fast:'Fast Bowler',pacer:'Fast Bowler',spinner:'Spinner',spin:'Spinner'};
 const canonRole=r=>ROLE_ALIAS[lc(r).replace(/[^a-z]/g,'')]||String(r||'').trim();
-let PN=null; const nameIndex=async()=>PN||(PN=new Map((await S.getDocs(S.col('players'))).docs.map(d=>[d.id,d.data()]))), dropCache=()=>{PN=null};
+const nameIndex=()=>PD.nameIndex(), dropCache=()=>PD.dropCache();
 const hint=(el,ok,msg)=>{el.textContent=msg;el.className=msg?(ok?'ok':'bad'):''};
 let psearch='', editing=null, lastImport='';
 // Set is the primary sort key: index = position in the WHOLE pool (set order, then name); setIndex = position inside its set.

@@ -25,15 +25,15 @@ const Landing=({pick,me,out})=>html`<div className="landing">
   <div className="crests">${FRANCHISES.filter(f=>f.status==='current').map(f=>html`<${Crest} key=${f.id} f=${f} size=${58}/>`)}</div></div>`;
 
 function Auth({role,back,done}){
-  const [mode,setMode]=useState('in'), [name,setName]=useState(''), [email,setEmail]=useState(''), [pw,setPw]=useState(''), [busy,setBusy]=useState(false);
+  const [mode,setMode]=useState('in'), [name,setName]=useState(''), [email,setEmail]=useState(''), [phone,setPhone]=useState(''), [dob,setDob]=useState(''), [pw,setPw]=useState(''), [busy,setBusy]=useState(false);
   const run=fn=>{ if(busy) return; setBusy(true); go(async()=>{ await fn(); done(); }).finally(()=>setBusy(false)); };
-  const submit=()=>run(()=>mode==='in'?api.signIn(email,pw):api.signUp(name,email,pw));
+  const submit=()=>run(()=>mode==='in'?api.signIn(email,pw):api.signUp({name,email,phone,dob,pw}));
   return html`<div className="card narrow glass"><a className="link" onClick=${back}>← back</a><h2>${ICON[role]} ${RL[role]}</h2>
     <div className="seg"><button className=${mode==='in'?'on':''} onClick=${()=>setMode('in')}>log in</button><button className=${mode==='up'?'on':''} onClick=${()=>setMode('up')}>sign up</button></div>
-    <button className="wide-btn gbtn" disabled=${busy} onClick=${()=>run(()=>api.google())}>continue with google</button>
-    <p className="or">or use your email</p>
     ${mode==='up'?html`<input placeholder="your name" autoComplete="name" value=${name} onChange=${e=>setName(e.target.value)}/>`:null}
     <input type="email" placeholder="email" autoComplete="email" value=${email} onChange=${e=>setEmail(e.target.value)}/>
+    ${mode==='up'?html`<input type="tel" placeholder="phone number" autoComplete="tel" value=${phone} onChange=${e=>setPhone(e.target.value)}/>
+      <label className="hint">date of birth (you must be 15 or older)</label><input type="date" max=${new Date().toISOString().slice(0,10)} autoComplete="bday" value=${dob} onChange=${e=>setDob(e.target.value)}/>`:null}
     <input type="password" placeholder=${mode==='up'?'password (6+ characters)':'password'} autoComplete=${mode==='up'?'new-password':'current-password'} value=${pw} onChange=${e=>setPw(e.target.value)} onKeyDown=${e=>e.key==='Enter'&&submit()}/>
     <button className="wide-btn" disabled=${busy} onClick=${submit}>${busy?'please wait…':mode==='in'?'log in':'create account'}</button>
     ${mode==='in'?html`<p><a className="link" onClick=${()=>go(async()=>{ await api.reset(email); toast('password reset link sent to '+email.trim()); })}>forgot password?</a></p>`:null}</div>`;

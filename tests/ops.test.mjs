@@ -133,3 +133,17 @@ test('quick bid: jump to 3/5/8/10 Cr only when at least the next step and listed
   await ops.placeBid('mi','y',800); assert.equal((await au(S)).bid,800);
   await ops.placeBid('csk','x'); assert.equal((await au(S)).bid,825);   // normal 25 L step continues after a jump (800 is below 10 Cr)
 });
+
+test('retain: slab cost by slot, purse/squad/overseas update, then undo restores everything',async()=>{
+  const {S,ops,conf}=await world({players:[pl('R1'),pl('R2',{overseas:true})]}); const c0=await T(S,'csk');
+  await ops.retain('csk','r1'); let t=await T(S,'csk'); assert.equal(t.retentionSpend,conf.retSlabs[0]); assert.equal(t.purse,c0.purse-conf.retSlabs[0]); assert.deepEqual(t.retained,['r1']);
+  assert.equal((await P(S,'r1')).status,'retained'); assert.equal((await P(S,'r1')).price,conf.retSlabs[0]);
+  await ops.retain('csk','r2'); t=await T(S,'csk'); assert.equal(t.retentionSpend,conf.retSlabs[0]+conf.retSlabs[1]); assert.equal(t.overseas,1); assert.deepEqual(t.retCosts,[conf.retSlabs[0],conf.retSlabs[1]]);
+  await rej(ops.retain('mi','r1'),/not available/);
+  await ops.unretain('r1'); t=await T(S,'csk'); assert.deepEqual(t.retained,['r2']); assert.deepEqual(t.retCosts,[conf.retSlabs[1]]); assert.equal(t.retentionSpend,conf.retSlabs[1]); assert.equal(t.purse,c0.purse-conf.retSlabs[1]);
+  assert.equal((await P(S,'r1')).status,'available'); await rej(ops.unretain('r1'),/Not retained/);
+});
+test('retain: blocked once the auction started, and over the slot limit',async()=>{
+  const {S,ops}=await world({cfg:{maxRetention:1},players:[pl('R1'),pl('R2'),pl('R3')]}); await ops.retain('csk','r1'); await rej(ops.retain('csk','r2'),/No retention slots/);
+  await ops.drawNext(); await rej(ops.retain('mi','r3'),/already started/); await rej(ops.unretain('r1'),/already started/);
+});
